@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fictiva Read — Read good novels, free</title>
+<meta name="description" content="Fictiva Read: thousands of romance, fantasy, mafia and werewolf novels. Read free on the app.">
+<meta name="theme-color" content="#7A1238">
+<link rel="icon" href="/img/symbol.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="top" id="top">
+  <div class="wrap bar">
+    <button class="burger" id="burger" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    <a class="brand" href="/" aria-label="Fictiva Read home"><img src="/img/full_wine.webp" alt="Fictiva Read" width="112" height="66"></a>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="#genres">Browse</a>
+      <a href="#rising">Ranking</a>
+      <a href="#authors">Create</a>
+      <a href="#authors">Writer Benefit</a>
+      <a href="#contest" class="hot">Contest<i>Win the Prize</i></a>
+    </nav>
+    <div class="tools">
+      <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search books, authors" autocomplete="off"></label>
+      <a class="lib" href="#download"><svg viewBox="0 0 24 24"><path d="M5 20V8M10 20V4M15 20V10M20 20V6"/></svg><span>Library</span></a>
+      <span class="lang">English<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+      <a class="btn btn-solid" href="/login/">Login</a>
+    </div>
+  </div>
+</header>
+
+<section class="hero" aria-label="Featured" id="contest">
+  <div class="slides" id="slides">
+    <article class="slide s1 on">
+      <div class="wrap sl">
+        <div class="sl-copy">
+          <p class="eyebrow">Fictiva Read</p>
+          <h1>Stories you can't <em>stop</em> reading</h1>
+          <p>Romance, fantasy, mafia, werewolf. New chapters every day.</p>
+          <a class="btn btn-gold" href="#popular">Start reading</a>
+        </div>
+        <div class="sl-art"><img class="c a" src="/img/book1.webp" alt=""><img class="c b" src="/img/book3.webp" alt=""><img class="c d" src="/img/book6.webp" alt=""></div>
+      </div>
+    </article>
+    <article class="slide s2">
+      <div class="wrap sl">
+        <div class="sl-copy">
+          <p class="eyebrow">For authors</p>
+          <h1>Write it. Own it. <em>Keep 50%.</em></h1>
+          <p>Publish chapters, earn from every coin readers spend.</p>
+          <a class="btn btn-gold" href="#authors">Become an author</a>
+        </div>
+        <div class="sl-art coins"><svg viewBox="0 0 320 240" aria-hidden="true"><circle cx="160" cy="120" r="96" fill="#F2C46A" opacity=".18"/><g class="coin"><circle cx="160" cy="120" r="62" fill="#F2C46A"/><circle cx="160" cy="120" r="50" fill="none" stroke="#45081E" stroke-width="4" opacity=".5"/><path d="M160 86v68M140 104c0-10 40-10 40 0s-40 14-40 24 40 10 40 0" fill="none" stroke="#45081E" stroke-width="7" stroke-linecap="round"/></g><circle class="dot" cx="70" cy="60" r="9" fill="#F9C6D6"/><circle class="dot" cx="260" cy="170" r="12" fill="#D23B74"/><circle class="dot" cx="250" cy="48" r="6" fill="#F2C46A"/></svg></div>
+      </div>
+    </article>
+    <article class="slide s3">
+      <div class="wrap sl">
+        <div class="sl-copy">
+          <p class="eyebrow">New this week</p>
+          <h1>Fresh chapters, <em>every day</em></h1>
+          <p>Follow your favourites and never miss an update.</p>
+          <a class="btn btn-gold" href="#trending">See what's hot</a>
+        </div>
+        <div class="sl-art"><img class="c a" src="/img/book5.webp" alt=""><img class="c b" src="/img/book2.webp" alt=""><img class="c d" src="/img/book8.webp" alt=""></div>
+      </div>
+    </article>
+  </div>
+  <div class="dots" id="dots" role="tablist"></div>
+</section>
+
+<div class="chips-bar"><div class="wrap"><div class="chips" id="chips" aria-label="Genres"></div></div></div>
+
+<main id="app"></main>
+
+<section class="authors" id="authors">
+  <div class="wrap a-in">
+    <div>
+      <p class="eyebrow light">Writer benefit</p>
+      <h2>Your story. <em>Your earnings.</em></h2>
+      <ul class="ticks">
+        <li>Publish free, always</li>
+        <li>Earn 50% of every coin spent</li>
+        <li>Get paid straight to your account</li>
+      </ul>
+      <a class="btn btn-gold btn-lg" href="/signup/">Start writing</a>
+    </div>
+    <svg class="ill" viewBox="0 0 360 260" aria-hidden="true"><rect x="40" y="40" width="200" height="170" rx="18" fill="#fff" opacity=".96" transform="rotate(-5 140 125)"/><g stroke="#D23B74" stroke-width="7" stroke-linecap="round" transform="rotate(-5 140 125)"><path d="M66 80h110"/><path d="M66 106h150" opacity=".5"/><path d="M66 132h130" opacity=".5"/><path d="M66 158h90" opacity=".5"/></g><path d="M230 70l60 30-26 54-60-30z" fill="#F2C46A"/><path d="M290 100l16-8 6 12-16 8z" fill="#F9C6D6"/><circle cx="278" cy="200" r="34" fill="#F2C46A"/><path d="M278 182v36M266 192c0-6 24-6 24 0s-24 8-24 14 24 6 24 0" fill="none" stroke="#45081E" stroke-width="5" stroke-linecap="round"/></svg>
+  </div>
+</section>
+
+<section class="dl-band" id="download">
+  <div class="wrap dl">
+    <div class="fan"><img class="c a" src="/img/book4.webp" alt=""><img class="c b" src="/img/book1.webp" alt=""><img class="c d" src="/img/book7.webp" alt=""></div>
+    <div class="dl-copy">
+      <h2>Explore and read <em>good novels</em> for free</h2>
+      <p>Download the books you like and read anywhere, anytime.</p>
+      <div class="stores">
+        <a class="store" href="#" data-store="play"><svg viewBox="0 0 24 24"><path d="M4 3.5v17l9-8.5z" fill="#34a853"/><path d="m4 3.5 11 6-2 2.5z" fill="#4285f4"/><path d="m4 20.5 11-6-2-2.5z" fill="#ea4335"/><path d="m15 9.5 4 2.3a.8.8 0 0 1 0 1.4l-4 2.3-2.4-3z" fill="#fbbc04"/></svg><span><small>GET IT ON</small>Google Play</span></a>
+        <a class="store" href="#" data-store="apple"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16.4 12.7c0-2.4 2-3.5 2.1-3.6-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.8a4.9 4.9 0 0 0-4.1 2.5c-1.8 3.1-.5 7.600 1.200 10.100.9 1.200 1.900 2.600 3.200 2.500 1.300-.1 1.800-.8 3.300-.8s2 .8 3.300.8 2.300-1.200 3.100-2.400a11 11 0 0 0 1.400-2.900c0 0-2.700-1-2.800-4.300zM14 5.400A4.400 4.400 0 0 0 15 2a4.500 4.500 0 0 0-2.900 1.500 4.100 4.100 0 0 0-1 3.300A3.700 3.700 0 0 0 14 5.400z"/></svg><span><small>Download on the</small>App Store</span></a>
+      </div>
+      <a class="btn btn-solid" href="/FictivaRead.apk" download>Download from our website</a>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="f-top">
+      <div class="f-brand">
+        <img src="/img/full_white.webp" alt="Fictiva Read" width="140" height="82">
+        <b>Follow us</b>
+        <div class="soc">
+          <a href="#" aria-label="Facebook"><svg viewBox="0 0 24 24"><path d="M14 8V6.500c0-.7.3-1 1-1h2V2h-3a4 4 0 0 0-4 4.200V8H8v3.500h2V22h4v-10.500h2.800L17 8z"/></svg></a>
+          <a href="#" aria-label="TikTok"><svg viewBox="0 0 24 24"><path d="M16 3h-3v12.500a2.500 2.500 0 1 1-2.500-2.500c.3 0 .7.1 1 .2V10a6 6 0 1 0 5 5.900V9.200A7 7 0 0 0 20 10.500V7.300A4 4 0 0 1 16 3z"/></svg></a>
+          <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.500" cy="6.500" r="1" fill="currentColor"/></svg></a>
+          <a href="#" aria-label="YouTube"><svg viewBox="0 0 24 24"><path d="M21.500 7.200a2.500 2.500 0 0 0-1.800-1.800C18.200 5 12 5 12 5s-6.200 0-7.700.4A2.500 2.500 0 0 0 2.500 7.200 26 26 0 0 0 2.200 12c0 1.600.1 3.200.3 4.800a2.500 2.500 0 0 0 1.800 1.800C5.800 19 12 19 12 19s6.200 0 7.700-.4a2.500 2.500 0 0 0 1.800-1.800c.2-1.600.3-3.200.3-4.800s-.1-3.200-.3-4.800zM10 15V9l5 3z"/></svg></a>
+        </div>
+        <p class="copy">© <span id="yr">2026</span> Fictiva Read</p>
+      </div>
+      <div class="f-col"><b>Hot Genres</b><a href="#g-Romance">Romance</a><a href="#g-Fantasy">Fantasy</a><a href="#g-Werewolf">Werewolf</a><a href="#g-Mafia">Mafia</a><a href="#g-Mystery">Mystery</a></div>
+      <div class="f-col"><b>Contact us</b><a href="#">About us</a><a href="#">Help &amp; Suggestion</a><a href="#">Business</a><a href="#">Join us</a></div>
+      <div class="f-col"><b>Resources</b><a href="#download">Download apps</a><a href="#authors">Writer benefit</a><a href="#">Content policy</a><a href="#">Book review</a></div>
+      <div class="f-col f-get"><b>Download</b>
+        <a class="store" href="#" data-store="apple"><svg viewBox="0 0 24 24" fill="#fff"><path d="M16.4 12.7c0-2.4 2-3.5 2.1-3.6-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.8a4.9 4.9 0 0 0-4.1 2.5c-1.8 3.1-.5 7.600 1.200 10.100.9 1.200 1.900 2.600 3.200 2.500 1.300-.1 1.800-.8 3.300-.8s2 .8 3.300.8 2.300-1.200 3.100-2.400a11 11 0 0 0 1.400-2.900c0 0-2.700-1-2.800-4.300zM14 5.400A4.400 4.400 0 0 0 15 2a4.500 4.500 0 0 0-2.900 1.500 4.100 4.100 0 0 0-1 3.300A3.700 3.700 0 0 0 14 5.400z"/></svg><span><small>Download on the</small>App Store</span></a>
+        <a class="store" href="#" data-store="play"><svg viewBox="0 0 24 24"><path d="M4 3.5v17l9-8.5z" fill="#34a853"/><path d="m4 3.5 11 6-2 2.5z" fill="#4285f4"/><path d="m4 20.5 11-6-2-2.5z" fill="#ea4335"/><path d="m15 9.5 4 2.3a.8.8 0 0 1 0 1.4l-4 2.3-2.4-3z" fill="#fbbc04"/></svg><span><small>GET IT ON</small>Google Play</span></a>
+        <a class="btn btn-light" href="/FictivaRead.apk" download>Download from our website</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<nav class="tabbar" aria-label="Quick">
+  <a href="#top" class="on"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Home</a>
+  <a href="#genres"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Browse</a>
+  <a href="#rising"><svg viewBox="0 0 24 24"><path d="M5 20V8M10 20V4M15 20V10M20 20V6"/></svg>Ranking</a>
+  <a href="#download"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Get app</a>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<script src="/data.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -9,6 +9,7 @@
 
   const load = async () => { [D, CFG] = await Promise.all([A('bootstrap'), A('config').catch(() => ({}))]); };
   try { await load(); } catch (e) { view.innerHTML = `<p class="empty">${E(e.message)}</p>`; return; }
+  try { localStorage.setItem('fr_vip', D.me.vip ? '1' : '0'); } catch {}
   const me = () => D.me, books = () => D.books, byId = (id) => books().find((b) => b.id === id);
   const isAuthor = () => me().role === 'author' || books().some((b) => b.author_id === me().id);
   const ago = FR.ago;

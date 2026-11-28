@@ -282,3 +282,6 @@ body{padding-bottom:0}
 .reveal,.slide .sl-copy>*{opacity:1;transform:none}
 html{scroll-behavior:auto}
 }
+
+div.c{overflow:hidden;background:#3a1020}
+div.c img,div.c svg{width:100%;height:100%;object-fit:cover;display:block}

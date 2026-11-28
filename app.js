@@ -7,7 +7,7 @@
   const APK_URL = '';
   let books = [], CFG = {};
   try {
-    const [cat, cfg] = await Promise.all([FR.api('catalog', {}, { auth: false }), FR.api('config', {}, { auth: false }).catch(() => ({}))]);
+    const [cat, cfg] = await Promise.all([FR.catalog(), FR.config()]);
     CFG = cfg || {};
     books = (cat.books || []).filter((b) => b.chapters > 0).map((b) => ({ id: b.id, title: b.title, author: b.author, genre: b.genre, blurb: b.blurb, reads: b.reads || 0, status: b.status || 'Ongoing', is_short: !!b.is_short, tags: (b.tags && b.tags.length ? b.tags : [b.genre]).map(String), cover: b.cover_asset ? FR.assetUrl(b.cover_asset) : '', rating: b.rating, age: b.age_rating }));
   } catch (e) { /* shows an empty state below */ }
@@ -66,6 +66,9 @@
   <div id="genres"></div>
   ${ROWS.map(([title, get, kind, chip], i) => `<section class="sec g ${kind === 'list' ? 'alt' : ''} reveal" id="g-${chip.replace(/[^A-Za-z]/g, '')}"><div class="wrap">${head(title)}${kind === 'list' ? `<div class="pop-grid">${get().map(listcard).join('')}</div>` : `<div class="row">${get().map(tile).join('')}</div>`}</div></section>`).join('')}
   <section class="sec search-res" id="results" hidden><div class="wrap">${head('Search results', 'res-h', false)}<div class="row wrapped" id="res"></div></div></section>`;
+
+  /* hero and banner covers use real books */
+  if (books.length >= 3) $$('.sl-art, .fan').forEach((box, bi) => $$('img.c', box).forEach((im, i) => { const b = sorted[(bi * 3 + i) % sorted.length]; const d = document.createElement('div'); d.className = im.className; d.innerHTML = cover(b); im.replaceWith(d); }));
 
   /* ---------- chips ---------- */
   const chips = $('#chips');

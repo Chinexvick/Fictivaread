@@ -33,5 +33,11 @@ window.FR = (() => {
   const signedIn = () => !!tok.get();
   const logout = () => { tok.clear(); location.href = '/'; };
   const safeUrl = (u) => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : ''; } catch { return ''; } };
-  return { api, auth, tok, esc, naira, usd, compact, ago, assetUrl, toast, signedIn, logout, safeUrl };
+  /* Catalog and config: a static snapshot shipped with the site shows instantly and is never challenged;
+     the live API refreshes it. Books therefore always appear, even when the API is busy. */
+  const snap = async (f) => { try { const r = await fetch('/' + f + '.json', { cache: 'no-cache' }); return r.ok ? await r.json() : null; } catch { return null; } };
+  let _cat, _cfg;
+  const catalog = async () => { if (_cat) return _cat; const [s, live] = [await snap('catalog'), call('/api/v1/catalog', {}, { auth: false }).catch(() => null)]; _cat = live ? await Promise.race([live, new Promise((r) => setTimeout(() => r(null), s ? 2500 : 20000))]) : null; _cat = _cat || s || { books: [] }; return _cat; };
+  const config = async () => { if (_cfg) return _cfg; const s = await snap('config'); const live = await Promise.race([call('/api/v1/config', {}, { auth: false }).catch(() => null), new Promise((r) => setTimeout(() => r(null), s ? 2500 : 20000))]); _cfg = live || s || {}; return _cfg; };
+  return { catalog, config, api, auth, tok, esc, naira, usd, compact, ago, assetUrl, toast, signedIn, logout, safeUrl };
 })();

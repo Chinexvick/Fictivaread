@@ -3,7 +3,7 @@
   const main = document.getElementById('main');
   let b;
   try {
-    const cat = await FR.api('catalog', {}, { auth: false });
+    const cat = await FR.catalog();
     b = (cat.books || []).find((x) => x.id === id);
   } catch (e) { main.innerHTML = `<p class="empty">${FR.esc(e.message)}</p>`; return; }
   if (!b) { main.innerHTML = '<p class="empty">This story could not be found. <a href="/" style="color:var(--rose);font-weight:600">Back to home</a></p>'; return; }

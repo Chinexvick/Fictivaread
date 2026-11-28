@@ -2,10 +2,14 @@
   const q = new URLSearchParams(location.search), id = q.get('id') || '', ch = Math.max(1, parseInt(q.get('ch') || '1', 10) || 1);
   const main = document.getElementById('main');
   let book = null;
-  try { const cat = await FR.api('catalog', {}, { auth: false }); book = (cat.books || []).find((x) => x.id === id); } catch {}
+  try { const cat = await FR.catalog(); book = (cat.books || []).find((x) => x.id === id); } catch {}
   if (!book) { main.innerHTML = '<p class="empty">Story not found.</p>'; return; }
   const nav = `<div class="rd-nav">${ch > 1 ? `<a class="btn btn-ghost2" href="?id=${encodeURIComponent(id)}&ch=${ch - 1}">← Previous</a>` : '<span></span>'}<a class="btn btn-ghost2" href="/book/?id=${encodeURIComponent(id)}">All chapters</a>${ch < book.chapters ? `<a class="btn btn-solid" href="?id=${encodeURIComponent(id)}&ch=${ch + 1}">Next →</a>` : '<span></span>'}</div>`;
   document.title = book.title + ' · Chapter ' + ch;
+  if (!FR.signedIn()) {
+    main.innerHTML = `<p class="crumb"><a href="/book/?id=${encodeURIComponent(id)}">${FR.esc(book.title)}</a></p><div class="lock"><h2>Log in to read</h2><p>Reading is free to start. Log in or create a free account to open this story.</p><div class="row2" style="justify-content:center"><a class="btn btn-solid" href="/login/?next=${encodeURIComponent(location.pathname + location.search)}">Log in</a><a class="btn btn-ghost2" href="/signup/">Create account</a></div></div>`;
+    return;
+  }
   try {
     const r = await FR.api('read', { bookId: id, chapter: ch, web: 1 }, { auth: FR.signedIn() });
     main.innerHTML = `<p class="crumb"><a href="/book/?id=${encodeURIComponent(id)}">${FR.esc(book.title)}</a></p><h1>${FR.esc(r.title || 'Chapter ' + ch)}</h1><p class="sub">Chapter ${ch} of ${book.chapters}</p><div class="txt" id="txt"></div>${nav}<section class="cm"><h2>Comments</h2><div id="cms"></div><form class="cm-form" id="cf"><input id="cb" maxlength="600" placeholder="${FR.signedIn() ? 'Share what you thought' : 'Log in to comment'}" ${FR.signedIn() ? '' : 'disabled'} autocomplete="off"><button class="btn btn-solid" ${FR.signedIn() ? '' : 'disabled'}>Post</button></form></section>`;

@@ -1,11 +1,16 @@
-/* Fictiva Read web — home page. Reads window.FR (data.js). Swap data.js for an API fetch later. */
-(() => {
+/* Fictiva Read web: home page, real books from the live catalog. */
+(async () => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const STORES = { play: '', apple: '' }; // paste real store URLs here
-  const APK_URL = ''; // paste hosted APK URL here
-  const books = window.FR.books;
+  const STORES = { play: '', apple: '' };
+  const APK_URL = '';
+  let books = [], CFG = {};
+  try {
+    const [cat, cfg] = await Promise.all([FR.api('catalog', {}, { auth: false }), FR.api('config', {}, { auth: false }).catch(() => ({}))]);
+    CFG = cfg || {};
+    books = (cat.books || []).filter((b) => b.chapters > 0).map((b) => ({ id: b.id, title: b.title, author: b.author, genre: b.genre, blurb: b.blurb, reads: b.reads || 0, status: b.status || 'Ongoing', is_short: !!b.is_short, tags: (b.tags && b.tags.length ? b.tags : [b.genre]).map(String), cover: b.cover_asset ? FR.assetUrl(b.cover_asset) : '', rating: b.rating, age: b.age_rating }));
+  } catch (e) { /* shows an empty state below */ }
   const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : '' + n) + ' views';
 
   /* ---------- generated covers (original art, no third-party images) ---------- */
@@ -28,36 +33,28 @@
   const cover = (b) => (b.cover ? `<img class="cv" src="${b.cover}" alt="${esc(b.title)} cover" loading="lazy" width="200" height="300">` : coverSVG(b));
 
   /* ---------- cards ---------- */
-  const href = (b) => `#book-${b.id}`;
+  const href = (b) => `/book/?id=${encodeURIComponent(b.id)}`;
   const tag = (b) => `<span class="gtag">${esc(b.tags[0])}</span>`;
   const meta = (b) => `<span>${fmt(b.reads)}</span><span>${esc(b.status)}</span>`;
   const popular = (b) => `<a class="pop" href="${href(b)}"><div class="cov">${cover(b)}</div><div class="pi"><h3>${esc(b.title)}</h3><p class="by">${tag(b)}<i>·</i>${esc(b.author)}</p><p class="bl">${esc(b.blurb)}</p><p class="mt">${meta(b)}</p></div></a>`;
   const tile = (b) => `<a class="tile" href="${href(b)}"><div class="cov">${cover(b)}</div><h3>${esc(b.title)}</h3><p class="au">${esc(b.author)}</p><p class="tg">${b.tags.slice(0, 2).map((t) => `<span>${esc(t)}</span>`).join('')}</p><p class="st"><b>★ ${b.rating.toFixed(1)}</b><span>${fmt(b.reads)}</span></p></a>`;
   const listcard = (b) => `<a class="pop sm" href="${href(b)}"><div class="cov">${cover(b)}</div><div class="pi"><h3>${esc(b.title)}</h3><p class="by">${tag(b)}<i>·</i>${esc(b.author)}</p><p class="bl">${esc(b.blurb)}</p><p class="mt">${meta(b)}</p></div></a>`;
 
-  const by = (g, short) => books.filter((b) => b.genre === g && !!b.is_short === !!short).sort((a, b) => b.reads - a.reads).slice(0, 6);
+  const by = (g) => books.filter((b) => b.genre === g).sort((a, b) => b.reads - a.reads).slice(0, 6);
   const head = (t, id, more = true) => `<div class="sec-h"><h2 id="${id || ''}">${t}</h2>${more ? '<a class="more" href="#genres">More <svg viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>' : ''}</div>`;
 
-  const top = ['b1', 'b2', 'b3', 'b4', 'b5', 'b6'].map((id) => books.find((b) => b.id === id));
-  const podium = ['b3', 'b2', 'b8'].map((id) => books.find((b) => b.id === id)); // 2nd, 1st, 3rd
-  const trendList = ['b4', 'b5', 'b6', 'b7'].map((id) => books.find((b) => b.id === id));
-  const rising = [books.find((b) => b.id === 'b7'), ...books.filter((b) => ['Werewolf', 'Mafia', 'Fantasy', 'YA/Teen'].includes(b.genre)).slice(0, 4)];
-
-  const ROWS = [
-    ['Werewolf', () => by('Werewolf'), 'grid', 'Werewolf'],
-    ['Love Stories', () => by('Romance'), 'grid', 'Romance'],
-    ['Mafia', () => by('Mafia'), 'list', 'Mafia'],
-    ['Fantasy', () => by('Fantasy'), 'grid', 'Fantasy'],
-    ['YA/Teen', () => by('YA/Teen'), 'list', 'YA/Teen'],
-    ['Paranormal', () => by('Paranormal'), 'grid', 'Paranormal'],
-    ['Urban', () => by('Urban'), 'grid', 'Urban'],
-    ['Mystery', () => by('Mystery'), 'grid', 'Mystery'],
-    ['Short Romance', () => by('Romance', true), 'list', 'Short Stories'],
-  ];
-
+  const sorted = [...books].sort((x, y) => y.reads - x.reads);
+  const newest = [...books].reverse();
+  const top = sorted.slice(0, 6);
+  const podium = [sorted[1], sorted[0], sorted[2]].filter(Boolean);
+  const trendList = sorted.slice(3, 7);
+  const rising = newest.slice(0, 5);
+  const GENRES = [...new Set(books.map((x) => x.genre))].sort();
+  const ROWS = GENRES.map((g) => [g, () => by(g), 'grid', g]).concat(books.some((x) => x.is_short) ? [['Short Stories', () => sorted.filter((x) => x.is_short).slice(0, 6), 'list', 'Short Stories']] : []);
   const ribbon = ['2nd', '1st', '3rd'];
   const app = $('#app');
   app.innerHTML = `
+  ${books.length ? '' : '<section class="sec"><div class="wrap"><p class="none" style="padding:60px 0;text-align:center">Stories are loading. Refresh in a moment.</p></div></section>'}
   <section class="sec reveal" id="popular"><div class="wrap">${head('Popular', 'pop-h')}<div class="pop-grid">${top.map(popular).join('')}</div></div></section>
   <section class="sec tr-sec" id="trending"><div class="wrap two">
     <div class="reveal">${head('Trending')}
@@ -72,7 +69,7 @@
 
   /* ---------- chips ---------- */
   const chips = $('#chips');
-  chips.innerHTML = ['All', ...window.FR.genres].map((g, i) => `<button class="chip ${i ? '' : 'on'}" data-g="${g}">${g}</button>`).join('');
+  chips.innerHTML = ['All', ...GENRES].map((g, i) => `<button class="chip ${i ? '' : 'on'}" data-g="${g}">${g}</button>`).join('');
   chips.addEventListener('click', (e) => {
     const b = e.target.closest('.chip'); if (!b) return;
     $$('.chip', chips).forEach((c) => c.classList.toggle('on', c === b));
@@ -97,12 +94,15 @@
   addEventListener('scroll', () => top_.classList.toggle('sc', scrollY > 8), { passive: true });
   burger.addEventListener('click', () => { const o = nav.classList.toggle('open'); burger.setAttribute('aria-expanded', o); });
   nav.addEventListener('click', (e) => { if (e.target.closest('a')) { nav.classList.remove('open'); burger.setAttribute('aria-expanded', false); } });
+  const SOC = { facebook: 'f', x: 'X', instagram: 'IG', tiktok: 'TT', youtube: 'YT', whatsapp: 'WA', telegram: 'TG', discord: 'DC', linkedin: 'in', website: 'www' };
+  const socBox = $('#soc'), socs = (CFG.social || []).filter((x) => FR.safeUrl(x.url));
+  if (socBox) { socBox.innerHTML = socs.map((x) => `<a href="${esc(FR.safeUrl(x.url))}" target="_blank" rel="noopener noreferrer" aria-label="${esc(x.id)}">${esc(SOC[x.id] || '·')}</a>`).join(''); if (!socs.length) { const b = socBox.previousElementSibling; if (b && b.tagName === 'B') b.remove(); socBox.remove(); } }
+  if (FR.signedIn()) { const l = document.querySelector('.tools .btn-solid'); if (l) { l.textContent = 'My account'; l.href = '/me/'; } }
   $('#yr').textContent = new Date().getFullYear();
   const toast = $('#toast'); let tt;
   const say = (m) => { toast.textContent = m; toast.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove('on'), 2800); };
   $$('[data-store]').forEach((a) => a.addEventListener('click', (e) => { const u = STORES[a.dataset.store]; if (u) { a.href = u; return; } e.preventDefault(); say('Coming soon to the ' + (a.dataset.store === 'play' ? 'Play Store' : 'App Store') + '.'); }));
   $$('a[href$="FictivaRead.apk"]').forEach((a) => a.addEventListener('click', (e) => { if (APK_URL) { a.href = APK_URL; return; } e.preventDefault(); say('The Android download is being prepared.'); }));
-  $$('a[href^="#book-"]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); say('Reading opens in the app. Download to continue.'); }));
   $$('.lib,.f-col a[href="#"]').forEach((a) => a.addEventListener('click', (e) => { if (a.getAttribute('href') === '#') e.preventDefault(); }));
 
   const q = $('#q'), res = $('#results'), resRow = $('#res');
@@ -112,7 +112,6 @@
     const hits = books.filter((b) => (b.title + ' ' + b.author + ' ' + b.genre + ' ' + b.tags.join(' ')).toLowerCase().includes(t)).slice(0, 12);
     resRow.innerHTML = hits.length ? hits.map(tile).join('') : '<p class="none">No books found.</p>';
     res.hidden = false;
-    $$('a[href^="#book-"]', resRow).forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); say('Reading opens in the app. Download to continue.'); }));
   });
   q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !res.hidden) scrollTo({ top: res.getBoundingClientRect().top + scrollY - 90, behavior: 'smooth' }); });
 

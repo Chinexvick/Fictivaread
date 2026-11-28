@@ -9,7 +9,7 @@
   try {
     const [cat, cfg] = await Promise.all([FR.catalog(), FR.config()]);
     CFG = cfg || {};
-    books = (cat.books || []).filter((b) => b.chapters > 0).map((b) => ({ id: b.id, title: b.title, author: b.author, genre: b.genre, blurb: b.blurb, reads: b.reads || 0, status: b.status || 'Ongoing', is_short: !!b.is_short, tags: (b.tags && b.tags.length ? b.tags : [b.genre]).map(String), cover: b.cover_asset ? FR.assetUrl(b.cover_asset) : '', rating: b.rating, age: b.age_rating }));
+    books = (cat.books || []).filter((b) => b.chapters > 0).map((b) => ({ id: b.id, title: b.title, author: b.author, genre: b.genre, blurb: b.blurb, reads: Number(b.reads) || 0, status: b.status || 'Ongoing', is_short: !!b.is_short, tags: (b.tags && b.tags.length ? b.tags : [b.genre]).map(String), cover: b.cover_asset ? FR.assetUrl(b.cover_asset) : '', rating: Number(b.rating) || 0, age: b.age_rating }));
   } catch (e) { /* shows an empty state below */ }
   const fmt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : '' + n) + ' views';
 
@@ -37,7 +37,7 @@
   const tag = (b) => `<span class="gtag">${esc(b.tags[0])}</span>`;
   const meta = (b) => `<span>${fmt(b.reads)}</span><span>${esc(b.status)}</span>`;
   const popular = (b) => `<a class="pop" href="${href(b)}"><div class="cov">${cover(b)}</div><div class="pi"><h3>${esc(b.title)}</h3><p class="by">${tag(b)}<i>·</i>${esc(b.author)}</p><p class="bl">${esc(b.blurb)}</p><p class="mt">${meta(b)}</p></div></a>`;
-  const tile = (b) => `<a class="tile" href="${href(b)}"><div class="cov">${cover(b)}</div><h3>${esc(b.title)}</h3><p class="au">${esc(b.author)}</p><p class="tg">${b.tags.slice(0, 2).map((t) => `<span>${esc(t)}</span>`).join('')}</p><p class="st"><b>★ ${b.rating.toFixed(1)}</b><span>${fmt(b.reads)}</span></p></a>`;
+  const tile = (b) => `<a class="tile" href="${href(b)}"><div class="cov">${cover(b)}</div><h3>${esc(b.title)}</h3><p class="au">${esc(b.author)}</p><p class="tg">${b.tags.slice(0, 2).map((t) => `<span>${esc(t)}</span>`).join('')}</p><p class="st"><b>★ ${(Number(b.rating)||0).toFixed(1)}</b><span>${fmt(b.reads)}</span></p></a>`;
   const listcard = (b) => `<a class="pop sm" href="${href(b)}"><div class="cov">${cover(b)}</div><div class="pi"><h3>${esc(b.title)}</h3><p class="by">${tag(b)}<i>·</i>${esc(b.author)}</p><p class="bl">${esc(b.blurb)}</p><p class="mt">${meta(b)}</p></div></a>`;
 
   const by = (g) => books.filter((b) => b.genre === g).sort((a, b) => b.reads - a.reads).slice(0, 6);

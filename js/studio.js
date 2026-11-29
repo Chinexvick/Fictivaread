@@ -108,12 +108,12 @@ window.FRStudio = (ctx) => {
     if (id === 'new' || ST.tab === 'details') {
       const tags = m.tags || [], gOpts = GENRES().map((g) => [g, g]);
       const knownG = GENRES().includes(m.genre) ? m.genre : 'Other';
-      body = `<form id="mf" class="stack" ${ed ? '' : 'inert'}>
+      body = `<form id="msf" class="stack" ${ed ? '' : 'inert'}>
       ${field('Title', `<input id="mt" maxlength="120" value="${E(m.title)}" placeholder="A title readers cannot resist" required>`)}
       <div class="two">${field('Genre', sel('mg', gOpts, knownG))}${field('Your own genre', `<input id="mgo" maxlength="24" value="${E(m.genre_other || (knownG === 'Other' ? m.genre : ''))}" placeholder="Only if you chose Other">`)}</div>
       <fieldset class="fld"><span>Age rating</span><div class="radios">${RATINGS().map((r) => `<label class="rad"><input type="radio" name="mr" value="${E(r.id)}" ${m.age_rating === r.id ? 'checked' : ''}><b>${E(r.label)}</b><small>${E(r.note || '')}</small></label>`).join('')}</div></fieldset>
       <fieldset class="fld"><span>Content warnings</span><div class="chips">${WARN().map((w) => `<label class="chip"><input type="checkbox" name="mw" value="${E(w)}" ${(m.warnings || []).includes(w) ? 'checked' : ''}>${E(w)}</label>`).join('')}</div></fieldset>
-      ${field('Synopsis', `<textarea id="mb" rows="5" maxlength="2000" placeholder="The hook, the stakes and a question readers need answered.">${E(m.blurb)}</textarea>`, 'At least 20 characters. This is what readers see on the story page.')}
+      ${field('Synopsis', `<textarea id="msb" rows="5" maxlength="2000" placeholder="The hook, the stakes and a question readers need answered.">${E(m.blurb)}</textarea>`, 'At least 20 characters. This is what readers see on the story page.')}
       <fieldset class="fld"><span>Tags <small class="muted">(up to 12)</small></span><input id="mtag" maxlength="200" value="${E(tags.join(', '))}" placeholder="Enemies to Lovers, Slow Burn"><div class="chips sug">${TAGS.map((t) => `<button type="button" class="chip btn-tag" data-tag="${E(t)}">+ ${E(t)}</button>`).join('')}</div></fieldset>
       ${field('Plot outline', `<textarea id="mo" rows="6" maxlength="8000" placeholder="Main events from beginning to end.">${E(m.outline)}</textarea>`, 'At least 50 characters. Editors read this to understand where the story goes.')}
       ${field('Main characters', `<textarea id="mc" rows="5" maxlength="8000" placeholder="Name, role and what each one wants.">${E(m.characters)}</textarea>`, 'At least 30 characters.')}
@@ -159,7 +159,7 @@ window.FRStudio = (ctx) => {
   }
 
   function bindManuscript(id) {
-    const f = $('#mf');
+    const f = $('#msf');
     if (f) {
       $('#mm').onchange = () => { $('#tiere').style.display = $('#mm').value === 'tier' ? 'block' : 'none'; };
       $$('.btn-tag').forEach((b) => (b.onclick = () => { const cur = $('#mtag').value.split(',').map((x) => x.trim()).filter(Boolean); if (!cur.includes(b.dataset.tag) && cur.length < 12) cur.push(b.dataset.tag); $('#mtag').value = cur.join(', '); }));
@@ -168,7 +168,7 @@ window.FRStudio = (ctx) => {
       $('#mcf').onchange = async () => { try { cover = await upload($('#mcf').files[0]); $('#mcv').innerHTML = `<img src="${FR.assetUrl(cover)}" alt="New cover">`; FR.toast('Cover uploaded. Save to keep it.'); } catch (e) { FR.toast(e.message); } };
       f.onsubmit = async (e) => {
         e.preventDefault();
-        const g = $('#mg').value, body = { id: id === 'new' ? undefined : id, title: $('#mt').value, genre: g, genreOther: $('#mgo').value, ageRating: ($('input[name=mr]:checked') || {}).value || '16+', warnings: $$('input[name=mw]:checked').map((x) => x.value), blurb: $('#mb').value, tags: $('#mtag').value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 12), mono: $('#mm').value, free: +$('#mf2').value || 0, tier: +($('#mti') || {}).value || 299, cover, isShort: $('#ms').checked, outline: $('#mo').value, characters: $('#mc').value, aiUse: $('#mai').value };
+        const g = $('#mg').value, body = { id: id === 'new' ? undefined : id, title: $('#mt').value, genre: g, genreOther: $('#mgo').value, ageRating: ($('input[name=mr]:checked') || {}).value || '16+', warnings: $$('input[name=mw]:checked').map((x) => x.value), blurb: $('#msb').value, tags: $('#mtag').value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 12), mono: $('#mm').value, free: +$('#mf2').value || 0, tier: +($('#mti') || {}).value || 299, cover, isShort: $('#ms').checked, outline: $('#mo').value, characters: $('#mc').value, aiUse: $('#mai').value };
         if (g === 'Other' && !body.genreOther.trim()) return FR.toast('Type your own genre in the box below the genre list.');
         try { const r = await author('ms-save', body); invalidate(); FR.toast(id === 'new' ? 'Story created. Now add your chapters.' : 'Saved'); if (id === 'new') { ST.tab = 'chapters'; goto('a-write/' + r.id); } else ctx.show(); } catch (er) { FR.toast(er.message); }
       };

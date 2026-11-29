@@ -1,6 +1,7 @@
 /* Blog page behaviour: copy link, comments. Articles themselves are server-rendered for search engines. */
 (() => {
   const E = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ac = document.getElementById('adClose'); if (ac) ac.onclick = () => { const a = document.getElementById('adAnchor'); if (a) a.remove(); };
   const copy = document.getElementById('copylink');
   if (copy) copy.onclick = async () => { try { await navigator.clipboard.writeText(copy.dataset.url); FR.toast('Link copied'); } catch { FR.toast(copy.dataset.url); } };
   try { document.querySelectorAll('ins.adsbygoogle').forEach(() => { (window.adsbygoogle = window.adsbygoogle || []).push({}); }); } catch {}

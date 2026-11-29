@@ -145,3 +145,20 @@ fieldset.fld{border:0;padding:0;min-width:0}fieldset.fld>span{display:block;font
 .terms{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:12px 0;font-size:14px}.terms dt{color:var(--muted);text-transform:capitalize}.terms dd{margin:0;color:var(--ink)}
 .agree{margin:10px 0}.agree summary{cursor:pointer;color:var(--rose);font-weight:700}.agree pre{white-space:pre-wrap;font:13px/1.6 var(--sans);max-height:340px;overflow:auto;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:8px}
 .cta .btn[disabled]{opacity:.5;cursor:not-allowed}
+/* Layout safety for phones, tablets and iPads */
+.dash>*{min-width:0}.side,.side nav,.dash main,#view{min-width:0;max-width:100%}
+.side nav{-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+@media(min-width:600px) and (max-width:899px){.side nav{flex-wrap:wrap;overflow:visible}.side nav a{background:var(--paper)}.side nav a.on{background:var(--plum)}}
+@media(min-width:900px) and (max-width:1199px){.dash{grid-template-columns:220px minmax(0,1fr);gap:22px}.side nav a{padding:9px 10px;font-size:13.5px}}
+@media(min-width:1200px){.dash{grid-template-columns:260px minmax(0,1fr)}}
+.panel,.tbl-wrap,.ed,.readbox{max-width:100%}.tbl-wrap{overflow-x:auto}
+input,select,textarea{max-width:100%;min-width:0}
+.fld input[type=checkbox],.fld input[type=radio],.chip input,.rad input{width:auto;min-width:0;padding:0;flex:none}
+img,svg,video{max-width:100%}
+/* contracts reader and signing */
+.readbox{white-space:pre-wrap;font:15px/1.75 Georgia,'Times New Roman',serif;color:#2a1b22;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;max-height:460px;overflow:auto;word-break:break-word}
+.readbox.short{max-height:none}.readbox:focus{outline:2px solid var(--rose)}
+.signbox{display:grid;gap:12px;margin-top:14px;padding:16px;background:var(--blush);border:1px solid var(--line);border-radius:16px}
+.sub{font:700 15px var(--sans);color:var(--deep);margin:14px 0 8px}.cthead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.ctcard .cta{flex-wrap:wrap}
+@media(max-width:599px){.cta .btn{flex:1 1 100%}.panel{padding:16px}.readbox{padding:14px;max-height:380px}.ed textarea{min-height:320px;font-size:17px;padding:14px}}

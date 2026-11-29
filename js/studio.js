@@ -250,16 +250,42 @@ window.FRStudio = (ctx) => {
   }
   async function contracts() {
     const s = await state(true), list = s.contracts || [];
-    const lab = { offered: 'Waiting for you', negotiating: 'Changes requested', accepted: 'Signed', declined: 'Declined', expired: 'Expired', renewed: 'Renewed' };
-    return `<h1>Contracts</h1><p class="lede">Offers from our editors. Read each term, then sign, ask for changes or decline.</p>${list.length ? list.map((c) => { const t = c.terms_j && typeof c.terms_j === 'object' ? c.terms_j : {}, rows = Object.entries(t).filter(([, v]) => v && typeof v !== 'object' && String(v).trim()); return `<div class="panel"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h2 style="margin-bottom:4px">${E(c.title)}</h2><p class="muted">${E(c.number || '')} · ${E(String(c.kind).toUpperCase())} · version ${c.version || 1}</p></div><span class="tag2 ${c.status === 'accepted' ? 'ok' : c.status === 'offered' ? 'warn' : ''}">${E(lab[c.status] || c.status)}</span></div>
-    ${rows.length ? `<dl class="terms">${rows.map(([k, v]) => `<dt>${E(k.replace(/_/g, ' '))}</dt><dd>${E(v)}</dd>`).join('')}</dl>` : ''}${c.duration_months ? `<p class="muted">Term: ${c.duration_months} months</p>` : ''}${c.terms ? `<details class="agree"><summary>Read the full agreement</summary><pre>${E(c.terms)}</pre></details>` : ''}${c.negotiation ? `<div class="note"><b>Your request:</b> ${E(c.negotiation)}</div>` : ''}
-    ${c.status === 'offered' ? `<div class="cta" style="margin-top:12px"><button class="btn btn-solid" data-sign="${c.id}">Sign and accept</button><button class="btn btn-ghost2" data-chg="${c.id}">Ask for changes</button><button class="btn btn-ghost2" data-dec="${c.id}">Decline</button></div>` : ''}</div>`; }).join('') : '<div class="panel"><p class="empty">No contract offers yet. Submit a story with 10,000 words or more and our editors will be in touch if they love it.</p></div>'}`;
+    const lab = { offered: 'Waiting for your answer', offer_accepted: 'Offer accepted', negotiating: 'Changes requested', accepted: 'Signed', declined: 'Declined', expired: 'Expired', renewed: 'Renewed', lapsed: 'Deadline passed', terminated: 'Ended', withdrawn: 'Withdrawn' };
+    const kindTxt = (c) => ({ free: 'Free: readers read every chapter free', coins: `ZUBA: ${c.free_chapters ?? 3} free chapters, then ZUBA per chapter`, tier: `Tier: ${FR.usd(c.tier_cents || 0)} per month` }[c.kind] || c.kind);
+    const card = (c) => {
+      const offer = c.phase === 'offer', open = c.status === 'offered', t = c.terms_j && typeof c.terms_j === 'object' ? c.terms_j : {}, rows = Object.entries(t).filter(([, v]) => v && typeof v !== 'object' && String(v).trim());
+      const chip = `<span class="tag2 ${c.status === 'accepted' || c.status === 'offer_accepted' ? 'ok' : open ? 'warn' : ''}">${E(offer && open ? 'Offer: waiting for you' : lab[c.status] || c.status)}</span>`;
+      let body = '';
+      if (offer) {
+        body += `<div class="note"><b>This is an offer, not the contract.</b> If you accept, our editors are told and will send you the full contract here. You read it and sign it before anything is binding.</div>`;
+        body += `<h3 class="sub">Offer summary</h3><div class="readbox short">${E(c.terms || '')}</div>`;
+        if (c.status === 'offer_accepted') body += `<div class="note ok"><b>You accepted this offer.</b> Watch this page. The full contract will appear here for you to read and sign.</div>`;
+        if (open) body += `<div class="cta" style="margin-top:12px"><button class="btn btn-solid" data-acc="${c.id}">Accept offer</button><button class="btn btn-ghost2" data-chg="${c.id}">Ask for changes</button><button class="btn btn-ghost2" data-dec="${c.id}">Decline</button></div>`;
+      } else {
+        if (rows.length) body += `<dl class="terms">${rows.map(([k, v]) => `<dt>${E(k.replace(/([A-Z])/g, ' $1').toLowerCase())}</dt><dd>${E(v)}</dd>`).join('')}</dl>`;
+        body += `<h3 class="sub">${open ? 'Read the full contract before you sign' : 'The contract'}</h3><div class="readbox" id="rb${c.id}" tabindex="0">${E(c.terms || '')}</div>`;
+        if (open) body += `<div class="signbox"><p class="muted" id="rh${c.id}">Scroll to the end of the contract to unlock signing.</p><label class="rad one"><input type="checkbox" id="rc${c.id}" disabled><b>I have read this whole contract and I agree to it.</b></label>${field('Type your full legal name to sign', `<input id="rn${c.id}" maxlength="120" placeholder="Your legal name" autocomplete="off" disabled>`, 'Use the same name as on your author details. This is your electronic signature.')}<div class="cta"><button class="btn btn-solid btn-lg" data-sign="${c.id}" disabled>Sign contract</button><button class="btn btn-ghost2" data-chg="${c.id}">Ask for changes</button><button class="btn btn-ghost2" data-dec="${c.id}">Decline</button></div></div>`;
+        if (c.status === 'accepted') body += `<div class="note ok"><b>Signed${c.signed_name ? ' by ' + E(c.signed_name) : ''}${c.signed_at ? ' on ' + E(new Date(c.signed_at).toLocaleDateString()) : ''}.</b>${c.expires_at ? ' Runs until ' + E(String(c.expires_at).slice(0, 10)) + '.' : ''} <button class="btn btn-ghost2 sm" data-pdf="${c.id}" style="margin-left:8px">Save as PDF</button></div>`;
+      }
+      if (c.status === 'negotiating') body += `<div class="note"><b>Your request:</b> ${E(c.negotiation || '')}<br>The editors are reviewing it and will send an updated version.</div>`;
+      if (open && c.deadline) body += `<p class="muted" style="margin-top:8px">Please answer by ${E(new Date(c.deadline).toLocaleDateString())}.</p>`;
+      return `<div class="panel ctcard" data-c="${c.id}"><div class="cthead"><div><h2 style="margin-bottom:4px">${E(c.title)}</h2><p class="muted">${E(c.number || '')} · ${E(kindTxt(c))}${c.version > 1 ? ' · version ' + c.version : ''}</p></div>${chip}</div>${body}</div>`;
+    };
+    return `<h1>Contracts</h1><p class="lede">First you get a short offer to accept or decline. If you accept, our editors send the full contract. You read it all and sign it with your name.</p>${list.length ? list.map(card).join('') : '<div class="panel"><p class="empty">No offers yet. When our editors love your story they will send an offer here, and you will be notified.</p></div>'}`;
   }
   function bindContracts() {
-    const go = (b) => async () => { try { await author('contract', b); invalidate(); FR.toast(b.accept ? 'Contract signed. Congratulations!' : 'Declined'); ctx.show(); } catch (e) { FR.toast(e.message); } };
-    $$('[data-sign]').forEach((x) => (x.onclick = () => confirm('Sign and accept this contract? This is legally binding.') && go({ id: +x.dataset.sign, accept: true })()));
-    $$('[data-dec]').forEach((x) => (x.onclick = () => confirm('Decline this contract?') && go({ id: +x.dataset.dec, accept: false })()));
+    const run = (body, ok) => async () => { try { await author('contract', body); invalidate(); FR.toast(ok); ctx.show(); } catch (e) { FR.toast(e.message); } };
+    $$('[data-acc]').forEach((x) => (x.onclick = () => confirm('Accept this offer? Our editors will then send you the full contract to read and sign.') && run({ id: +x.dataset.acc, accept: true }, 'Offer accepted. The full contract is coming.')()));
+    $$('[data-dec]').forEach((x) => (x.onclick = () => confirm('Decline? You can ask for changes instead.') && run({ id: +x.dataset.dec, accept: false }, 'Declined')()));
     $$('[data-chg]').forEach((x) => (x.onclick = async () => { const msg = prompt('What would you like changed? Be specific.'); if (!msg) return; try { await author('contract-change', { id: +x.dataset.chg, message: msg }); invalidate(); FR.toast('Sent to our editors'); ctx.show(); } catch (e) { FR.toast(e.message); } }));
+    $$('[data-sign]').forEach((x) => { const id = x.dataset.sign, rb = $('#rb' + id), cb = $('#rc' + id), nm = $('#rn' + id), hint = $('#rh' + id);
+      const unlock = () => { cb.disabled = false; nm.disabled = false; hint.textContent = 'You can sign now.'; };
+      const check = () => { if (rb.scrollTop + rb.clientHeight >= rb.scrollHeight - 24) unlock(); };
+      rb.addEventListener('scroll', check); setTimeout(check, 200);
+      const ready = () => (x.disabled = !(cb.checked && nm.value.trim().length >= 3)); cb.onchange = ready; nm.oninput = ready;
+      x.onclick = () => confirm('Sign this contract? This is legally binding.') && run({ id: +id, accept: true, name: nm.value.trim(), read: true }, 'Contract signed. Congratulations!')();
+    });
+    $$('[data-pdf]').forEach((x) => (x.onclick = () => { const c = (AS && AS.contracts || []).find((y) => String(y.id) === x.dataset.pdf); if (!c) return; const w = window.open('', '_blank'); if (!w) return FR.toast('Allow pop-ups to save the PDF'); w.document.write(`<!doctype html><title>${E(c.title)} contract</title><body style="font:14px/1.7 Georgia,serif;max-width:720px;margin:40px auto;padding:0 20px"><h1 style="color:#650d28">Fictiva Read: ${E(c.title)}</h1><pre style="white-space:pre-wrap;font:inherit">${E(c.terms)}</pre>`); w.document.close(); setTimeout(() => w.print(), 400); }));
   }
 
   return {

@@ -41,7 +41,7 @@
   const listcard = (b) => `<a class="pop sm" href="${href(b)}"><div class="cov">${cover(b)}</div><div class="pi"><h3>${esc(b.title)}</h3><p class="by">${tag(b)}<i>·</i>${esc(b.author)}</p><p class="bl">${esc(b.blurb)}</p><p class="mt">${meta(b)}</p></div></a>`;
 
   const by = (g) => books.filter((b) => b.genre === g).sort((a, b) => b.reads - a.reads).slice(0, 6);
-  const head = (t, id, more = true) => `<div class="sec-h"><h2 id="${id || ''}">${t}</h2>${more ? '<a class="more" href="#genres">More <svg viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>' : ''}</div>`;
+  const head = (t, id, more = true) => `<div class="sec-h"><h2 id="${id || ''}">${t}</h2>${more ? '<a class="more" href="/explore/">More <svg viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>' : ''}</div>`;
 
   const sorted = [...books].sort((x, y) => y.reads - x.reads);
   const newest = [...books].reverse();

@@ -118,7 +118,7 @@ window.FRStudio = (ctx) => {
       ${field('Plot outline', `<textarea id="mo" rows="6" maxlength="8000" placeholder="Main events from beginning to end.">${E(m.outline)}</textarea>`, 'At least 50 characters. Editors read this to understand where the story goes.')}
       ${field('Main characters', `<textarea id="mc" rows="5" maxlength="8000" placeholder="Name, role and what each one wants.">${E(m.characters)}</textarea>`, 'At least 30 characters.')}
       ${field('Did you use AI tools?', sel('mai', [['none', 'No, I wrote it myself'], ['assisted', 'AI helped (ideas or editing)'], ['generated', 'Parts were written by AI']], m.ai_use || 'none'))}
-      <fieldset class="fld"><span>How readers pay</span><div class="two">${field('Model', sel('mm', [['free', 'Free: every chapter is free'], ['coins', 'ZUBA: some chapters free, then pay per chapter'], ['tier', 'Tier: readers subscribe in naira']], m.mono))}${field('Free chapters', `<input id="mf2" type="number" min="0" max="50" value="${m.free_chapters || 0}">`)}</div><div id="tiere" style="display:${m.mono === 'tier' ? 'block' : 'none'}">${field('Tier price (₦ per month)', `<input id="mti" type="number" min="99" max="9999" value="${m.tier_naira || 299}">`)}</div><small class="hint">Chapters cost 20 ZUBA each in ZUBA mode. You earn a share of every ZUBA spent on your story.</small></fieldset>
+      <fieldset class="fld"><span>How readers pay</span><div class="two">${field('Model', sel('mm', [['free', 'Free: every chapter is free'], ['coins', 'ZUBA: some chapters free, then pay per chapter'], ['tier', 'Tier: readers pay a monthly subscription to read']], m.mono))}${field('Free chapters', `<input id="mf2" type="number" min="0" max="20" value="${m.free_chapters || 0}">`)}</div><div id="tiere" style="display:${m.mono === 'tier' ? 'block' : 'none'}">${field('Monthly subscription price (USD)', `<input id="mti" type="number" step="0.01" min="0.99" max="99.99" value="${((m.tier_naira || 299) / 100).toFixed(2)}">`, 'Readers pay this every month to read the whole story. Anyone can change or cancel at the end of the month.')}</div><small class="hint">Chapters cost 20 ZUBA each in ZUBA mode. You earn a share of every ZUBA spent on your story.</small></fieldset>
       <label class="rad one"><input type="checkbox" id="ms" ${m.is_short ? 'checked' : ''}><b>This is a short story</b><small>Short stories finish in one go and do not need ${NEED.toLocaleString()} words.</small></label>
       <fieldset class="fld"><span>Cover</span><div class="coverrow"><div class="cov" id="mcv">${coverImg(m.cover_asset, m.title)}</div><div><input type="file" id="mcf" accept="image/*" hidden><button type="button" class="btn btn-ghost2" id="mcb">Upload cover</button><p class="muted" style="margin-top:8px">A tall picture works best. We shrink it for you.</p></div></div></fieldset>
       <div class="cta"><button class="btn btn-solid btn-lg" type="submit">${id === 'new' ? 'Create story' : 'Save details'}</button>${id !== 'new' ? '<button type="button" class="btn btn-ghost2 btn-lg" id="mdel">Delete story</button>' : ''}</div></form>`;
@@ -137,22 +137,41 @@ window.FRStudio = (ctx) => {
       <div class="cta"><button class="btn btn-solid btn-lg" id="csv" ${ed ? '' : 'disabled'}>Save chapter</button><button class="btn btn-ghost2 btn-lg" id="ccx">Back to chapters</button></div></div></div>`;
     }
     if (ST.imp) {
-      const bad = ST.imp.filter((c) => wc(c.body) < MIN || wc(c.body) > MAX).length, replace = chs.length > 0;
-      return `<div class="panel" style="margin-top:0"><h2>${ST.imp.length} chapters found</h2><p class="muted">We cut your file into chapters of ${MIN} to ${MAX.toLocaleString()} words, using your "Chapter" headings when they exist. Check the list, then add it to your story.</p>${impTable(ST.imp, 0)}${bad ? `<div class="note bad">${bad} part${bad === 1 ? '' : 's'} are outside ${MIN} to ${MAX.toLocaleString()} words. Fix the file and upload it again.</div>` : ''}
-      <div class="cta" style="margin-top:14px">${!bad ? `<button class="btn btn-solid btn-lg" id="ia">Add after my ${chs.length} chapters</button>${replace ? '<button class="btn btn-ghost2 btn-lg" id="ir">Replace all my chapters</button>' : ''}` : ''}<button class="btn btn-ghost2 btn-lg" id="icx">Cancel</button></div></div>`;
+      const bad = ST.imp.filter((c) => wc(c.body) < MIN || wc(c.body) > MAX).length;
+      return `<div class="panel" style="margin-top:0"><h2>${ST.imp.length} chapters found in your file</h2><p class="muted">We cut your file into chapters of ${MIN} to ${MAX.toLocaleString()} words, using your "Chapter" headings when they exist. ${chs.length ? `Your ${chs.length} saved chapter${chs.length === 1 ? '' : 's'} are never touched. Chapters you already have are skipped, and only what comes after your last one is added, even if the file holds the whole book.` : ''}</p>${impTable(ST.imp, 0)}${bad ? `<div class="note bad">${bad} part${bad === 1 ? '' : 's'} are outside ${MIN} to ${MAX.toLocaleString()} words. Fix the file and upload it again.</div>` : ''}
+      <div class="cta" style="margin-top:14px">${!bad ? `<button class="btn btn-solid btn-lg" id="ia">${chs.length ? `Continue from chapter ${chs.length + 1}` : 'Add these chapters'}</button>` : ''}<button class="btn btn-ghost2 btn-lg" id="icx">Cancel</button></div></div>`;
     }
     return `<div class="panel" style="margin-top:0"><div class="cta" style="margin-bottom:12px"><button class="btn btn-solid btn-lg" id="cn" ${ed ? '' : 'disabled'}>Write a new chapter</button><button class="btn btn-ghost2 btn-lg" id="cu" ${ed ? '' : 'disabled'}>Upload manuscript (.docx or .txt)</button><input type="file" id="cf" accept=".docx,.txt" hidden></div>
     ${chs.length ? `<div class="chlist">${chs.map((c) => `<a href="#" data-ch="${c.n}"><span style="color:var(--ink);font-size:14px">${c.n}. ${E(c.title || 'Untitled')}</span><span>${(c.words || 0).toLocaleString()} words</span></a>`).join('')}</div>` : '<p class="empty">No chapters yet. Write one here or upload your whole manuscript.</p>'}</div>`;
   }
 
+  const ID_TYPES = ['National ID', 'International Passport', "Driver's Licence", 'Voter Card'];
+  const DIALS = ['+234', '+233', '+254', '+27', '+1', '+44', '+971', '+91'];
+  const monoText = (m) => m.mono === 'free' ? 'Free: every chapter is free to read.' : m.mono === 'coins' ? `ZUBA: ${m.free_chapters || 0} free chapter${m.free_chapters === 1 ? '' : 's'}, then 20 ZUBA per chapter.` : `Tier: readers pay ${FR.usd(m.tier_naira || 299)} a month to read. ${m.free_chapters || 0} free chapter${m.free_chapters === 1 ? '' : 's'}.`;
+  const aiText = { none: 'No, written entirely by me.', assisted: 'AI helped with ideas or editing.', generated: 'Parts were written by AI.' };
   async function submitTab(m, chs, total, ed, s) {
-    const kyc = s.kyc, rows = [
-      [!!kyc && kyc.status !== 'rejected', 'Author details added', kyc ? '' : '<a href="#a-details">Add details</a>'],
+    const kyc = s.kyc, email = (me() || {}).email || '';
+    const dial = kyc ? (DIALS.find((d) => (kyc.phone || '').startsWith(d)) || '+234') : '+234', local = kyc ? (kyc.phone || '').replace(dial, '').trim() : '';
+    const idt = kyc && ID_TYPES.includes(kyc.id_type) ? kyc.id_type : 'National ID';
+    const kstat = !kyc ? '<span class="tag2 warn">Not added yet</span>' : kyc.status === 'verified' ? '<span class="tag2 ok">Verified</span>' : kyc.status === 'rejected' ? '<span class="tag2 bad">Needs attention</span>' : '<span class="tag2 info">Waiting for approval</span>';
+    const rows = [
+      [!!kyc && kyc.status !== 'rejected', 'Author information and ID added', ''],
       [chs.length > 0, 'At least one chapter written', ''],
       [m.is_short || total >= NEED, m.is_short ? 'Short story: no word minimum' : `${NEED.toLocaleString()} words or more (you have ${total.toLocaleString()})`, ''],
-      [(m.blurb || '').length >= 20, 'Synopsis added', ''], [(m.outline || '').length >= 50, 'Plot outline added', ''], [(m.characters || '').length >= 30, 'Main characters added', ''],
-    ], ready = rows.every((r) => r[0]);
-    return `<div class="panel" style="margin-top:0"><h2>Ready to submit?</h2><ul class="check">${rows.map(([ok, t, x]) => `<li class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '○'} ${t} ${x}</li>`).join('')}</ul>
+      [(m.blurb || '').length >= 20, 'Synopsis added', '<a href="#" data-tab="details">Edit</a>'], [(m.outline || '').length >= 50, 'Plot outline added', '<a href="#" data-tab="details">Edit</a>'], [(m.characters || '').length >= 30, 'Main characters added', '<a href="#" data-tab="details">Edit</a>'],
+    ], ready = rows.slice(1).every((r) => r[0]);
+    return `<div class="panel" style="margin-top:0"><div class="cthead"><h2>1. Author information ${kstat}</h2></div>
+    ${kyc && kyc.status === 'rejected' ? `<div class="note bad"><b>Please fix your details.</b> ${E(kyc.note || 'Check your details and upload a clear ID photo.')}</div>` : ''}
+    <p class="muted" style="margin-bottom:12px">Our editors need to know who you are before they can offer you a contract. Your ID is stored privately and only seen by admins.</p>
+    <form id="kfs" class="stack" ${ed ? '' : 'inert'}>${field('Legal name', `<input id="sn" maxlength="80" value="${E(kyc ? kyc.legal_name : '')}" placeholder="As shown on your ID" autocomplete="off">`, 'This cannot match a pen name. It must be the name on your ID.')}
+    ${field('Email', `<input id="se" value="${E(email)}" readonly>`)}
+    <div class="two">${field('Phone number', `<div class="phone"><select id="sdl">${DIALS.map((d) => `<option ${d === dial ? 'selected' : ''}>${d}</option>`).join('')}</select><input id="sph" inputmode="tel" maxlength="20" value="${E(local)}" placeholder="8012345678"></div>`)}${field('Home address', `<input id="sad" maxlength="300" value="${E(kyc ? kyc.address : '')}" placeholder="Street, city, country">`)}</div>
+    <fieldset class="fld"><span>ID type</span><div class="chips">${ID_TYPES.map((t) => `<label class="chip"><input type="radio" name="sidt" value="${E(t)}" ${t === idt ? 'checked' : ''}>${E(t)}</label>`).join('')}</div></fieldset>
+    <div class="two">${field('Photo of your ID', '<input id="sim" type="file" accept="image/*">', kyc && kyc.has_image ? 'A photo is on file. Choose a new one only if you want to replace it.' : 'A clear photo of the front of your ID.')}${field('ID number', `<input id="sin" maxlength="60" autocomplete="off" placeholder="${kyc ? 'Only type this to update your ID' : ''}">`, 'Stored privately and encrypted.')}</div></form></div>
+    <div class="panel"><h2>2. Book details</h2><dl class="terms"><dt>Title</dt><dd>${E(m.title)}</dd><dt>Genre</dt><dd>${E(m.genre || '')}</dd><dt>Age rating</dt><dd>${E(m.age_rating || '')}</dd><dt>Tags</dt><dd>${E((m.tags || []).join(', ') || 'None')}</dd></dl><p class="muted"><a href="#" data-tab="details">Edit story details</a></p></div>
+    <div class="panel"><h2>3. Reader access</h2><p>${E(monoText(m))}</p><p class="muted" style="margin-top:6px">You can ask to change this later. A change on a live story takes effect after 14 days' notice.</p></div>
+    <div class="panel"><h2>4. AI disclosure</h2><p>${E(aiText[m.ai_use || 'none'])}</p><p class="muted" style="margin-top:6px">Be honest. This helps editors judge your work fairly. <a href="#" data-tab="details">Change</a></p></div>
+    <div class="panel"><h2>Ready to submit?</h2><ul class="check">${rows.map(([ok, t, x]) => `<li class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '○'} ${t} ${x}</li>`).join('')}</ul>
     <p class="muted" style="margin:10px 0 14px">${m.status === 'draft' ? 'Our editors read every submission and reply in the app and by email.' : 'Current status: ' + (STATUS[m.status] || [m.status])[0] + '.'}</p>
     <div class="cta"><button class="btn btn-solid btn-lg" id="sbm" ${ed && ready ? '' : 'disabled'}>${['revisions', 'rejected'].includes(m.status) ? 'Send back to editors' : 'Submit to editors'}</button></div></div>
     <div class="panel"><h2>History</h2>${(s.events || []).filter((e) => e.ms_id === m.id).length ? (s.events || []).filter((e) => e.ms_id === m.id).map((e) => `<div class="rev"><b>${E(e.kind.replace(/_/g, ' '))}</b> <small class="muted">${FR.ago(e.created_at)}</small><p>${E(e.note || '')}</p></div>`).join('') : '<p class="empty">Nothing yet.</p>'}</div>`;
@@ -168,13 +187,13 @@ window.FRStudio = (ctx) => {
       $('#mcf').onchange = async () => { try { cover = await upload($('#mcf').files[0]); $('#mcv').innerHTML = `<img src="${FR.assetUrl(cover)}" alt="New cover">`; FR.toast('Cover uploaded. Save to keep it.'); } catch (e) { FR.toast(e.message); } };
       f.onsubmit = async (e) => {
         e.preventDefault();
-        const g = $('#mg').value, body = { id: id === 'new' ? undefined : id, title: $('#mt').value, genre: g, genreOther: $('#mgo').value, ageRating: ($('input[name=mr]:checked') || {}).value || '16+', warnings: $$('input[name=mw]:checked').map((x) => x.value), blurb: $('#msb').value, tags: $('#mtag').value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 12), mono: $('#mm').value, free: +$('#mf2').value || 0, tier: +($('#mti') || {}).value || 299, cover, isShort: $('#ms').checked, outline: $('#mo').value, characters: $('#mc').value, aiUse: $('#mai').value };
+        const g = $('#mg').value, body = { id: id === 'new' ? undefined : id, title: $('#mt').value, genre: g, genreOther: $('#mgo').value, ageRating: ($('input[name=mr]:checked') || {}).value || '16+', warnings: $$('input[name=mw]:checked').map((x) => x.value), blurb: $('#msb').value, tags: $('#mtag').value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 12), mono: $('#mm').value, free: +$('#mf2').value || 0, tier: Math.round((parseFloat(($('#mti') || {}).value) || 2.99) * 100), cover, isShort: $('#ms').checked, outline: $('#mo').value, characters: $('#mc').value, aiUse: $('#mai').value };
         if (g === 'Other' && !body.genreOther.trim()) return FR.toast('Type your own genre in the box below the genre list.');
         try { const r = await author('ms-save', body); invalidate(); FR.toast(id === 'new' ? 'Story created. Now add your chapters.' : 'Saved'); if (id === 'new') { ST.tab = 'chapters'; goto('a-write/' + r.id); } else ctx.show(); } catch (er) { FR.toast(er.message); }
       };
       const d = $('#mdel'); if (d) d.onclick = async () => { if (!confirm('Delete this story and all its chapters? This cannot be undone.')) return; try { await author('ms-delete', { id }); invalidate(); FR.toast('Story deleted'); goto('a-write'); } catch (e) { FR.toast(e.message); } };
     }
-    $$('[data-tab]').forEach((b) => (b.onclick = () => { ST.tab = b.dataset.tab; ST.chapter = null; ST.imp = null; ctx.show(); }));
+    $$('[data-tab]').forEach((b) => (b.onclick = (e) => { e.preventDefault(); ST.tab = b.dataset.tab; ST.chapter = null; ST.imp = null; ctx.show(); }));
     const cn = $('#cn'); if (cn) cn.onclick = () => { ST.chapter = 0; ctx.show(); };
     $$('[data-ch]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); ST.chapter = +a.dataset.ch; ctx.show(); }));
     const cu = $('#cu'); if (cu) { cu.onclick = () => $('#cf').click(); $('#cf').onchange = async () => { try { FR.toast('Reading your file…'); const t = await fileText($('#cf').files[0]); const chs = split(t); if (!chs.length) throw new Error('No text was found in that file.'); ST.imp = chs; ctx.show(); } catch (e) { FR.toast(e.message); } }; }
@@ -184,17 +203,33 @@ window.FRStudio = (ctx) => {
       $('#ccx').onclick = () => { ST.chapter = null; ctx.show(); };
       $('#csv').onclick = async () => { const w = wc(cb.value); if (w < MIN || w > MAX) return FR.toast(`A chapter must be ${MIN} to ${MAX.toLocaleString()} words. This one has ${w.toLocaleString()}.`); try { await author('ms-chapter', { id, n: ST.chapter || undefined, title: $('#ct').value, body: cb.value }); try { localStorage.removeItem('fr_draft_' + id); } catch {} invalidate(); FR.toast('Chapter saved'); ST.chapter = null; ctx.show(); } catch (e) { FR.toast(e.message); } };
     }
-    const ia = $('#ia'), ir = $('#ir'), icx = $('#icx');
-    const imp = (replace) => async () => { try { await author('ms-import', { id, chapters: ST.imp, replace }); invalidate(); FR.toast(ST.imp.length + ' chapters added'); ST.imp = null; ctx.show(); } catch (e) { FR.toast(e.message); } };
-    if (ia) ia.onclick = imp(false); if (ir) ir.onclick = () => confirm('Replace every chapter in this story with the new file?') && imp(true)(); if (icx) icx.onclick = () => { ST.imp = null; ctx.show(); };
-    const sb = $('#sbm'); if (sb) sb.onclick = async () => { if (!confirm('Send this story to our editors now? You will not be able to change it while they review it.')) return; try { await author('ms-submit', { id }); invalidate(); FR.toast('Submitted. We will tell you when there is a decision.'); ctx.show(); } catch (e) { FR.toast(e.message); } };
+    const ia = $('#ia'), icx = $('#icx');
+    if (ia) ia.onclick = async () => { try { const r = await author('ms-import', { id, chapters: ST.imp }); invalidate(); FR.toast(`${r.added} new chapter${r.added === 1 ? '' : 's'} added.${r.note || ''}`); ST.imp = null; ctx.show(); } catch (e) { FR.toast(e.message); } };
+    if (icx) icx.onclick = () => { ST.imp = null; ctx.show(); };
+    const sb = $('#sbm'); if (sb) sb.onclick = async () => {
+      try {
+        const k = AS && AS.kyc, f = $('#sim') && $('#sim').files[0], num = ($('#sin') || {}).value || '';
+        const body = { legalName: $('#sn').value.trim(), phone: `${$('#sdl').value} ${$('#sph').value.trim()}`, address: $('#sad').value.trim(), idType: ($('input[name=sidt]:checked') || {}).value || 'National ID', idNumber: num.trim() };
+        const touched = !k || f || num.trim() || body.legalName !== k.legal_name || body.phone !== k.phone || body.address !== k.address || body.idType !== k.id_type;
+        if (touched) {
+          if (body.legalName.length < 3) return FR.toast('Enter your legal name as it appears on your ID.');
+          if ($('#sph').value.replace(/\D/g, '').length < 6) return FR.toast('Enter your phone number.');
+          if (body.address.length < 8) return FR.toast('Enter your home address.');
+          if (!k && !f) return FR.toast('Add a photo of your ID.');
+          if (body.idNumber.length < 5) return FR.toast(k ? 'Type your ID number again to save your changes.' : 'Enter your ID number.');
+        }
+        if (!confirm('Send this story to our editors now? You will not be able to change it while they review it.')) return;
+        if (touched) { if (f) { body.idImage = await fileB64(f, 1100000); body.mime = 'image/jpeg'; } await author('kyc', body); }
+        await author('ms-submit', { id }); invalidate(); FR.toast('Submitted. We will tell you when there is a decision.'); ctx.show();
+      } catch (e) { invalidate(); FR.toast(e.message); }
+    };
   }
 
   /* ---------- a published story: edit details, add chapters ---------- */
   async function liveBook(bid) {
     const b = byId(bid); if (!b || b.author_id !== me().id) return `<p class="empty">That story was not found. <a href="#a-write">Back to Author Studio</a></p>`;
     let det = { chapters: [] }; try { det = await A('book', { bookId: bid }); } catch {}
-    const chs = det.chapters || [], done = b.status === 'Completed';
+    const chs = det.chapters || [], done = b.status === 'Completed', MN = { free: 'Free', coins: 'ZUBA (pay per chapter)', tier: 'Tier (monthly subscription)' }, pend = ((ctx.D && ctx.D().requests) || []).find((r) => r.book_id === bid);
     if (ST.live && ST.live.mode === 'write') {
       let c = { title: '', body: '' }; const n = ST.live.n || b.chapters + 1;
       if (ST.live.n) { try { const r = await A('read', { bookId: bid, chapter: ST.live.n }); c = { title: r.title || '', body: r.body || r.text || '' }; } catch {} }
@@ -202,11 +237,12 @@ window.FRStudio = (ctx) => {
     }
     if (ST.live && ST.live.mode === 'import') {
       const bad = ST.live.chs.filter((c) => wc(c.body) < MIN || wc(c.body) > MAX).length;
-      return `<p class="crumb"><a href="#a-write">Author Studio</a> / <a href="#a-write/book:${E(bid)}">${E(b.title)}</a></p><h1>${ST.live.chs.length} chapters found</h1><p class="lede">They will follow chapter ${b.chapters} as chapters ${b.chapters + 1} to ${b.chapters + ST.live.chs.length}.</p>${impTable(ST.live.chs, b.chapters)}${bad ? `<div class="note bad">${bad} part${bad === 1 ? '' : 's'} are outside ${MIN} to ${MAX.toLocaleString()} words. Fix the file and upload it again.</div>` : ''}<div class="cta" style="margin-top:14px">${!bad && ST.live.chs.length <= 25 ? '<button class="btn btn-solid btn-lg" id="lim">Add these chapters</button>' : ''}<button class="btn btn-ghost2 btn-lg" id="lcx">Cancel</button></div>${ST.live.chs.length > 25 ? '<div class="note bad">You can add up to 25 chapters at a time.</div>' : ''}`;
+      return `<p class="crumb"><a href="#a-write">Author Studio</a> / <a href="#a-write/book:${E(bid)}">${E(b.title)}</a></p><h1>${ST.live.chs.length} chapters found</h1><p class="lede">Your ${b.chapters} live chapters are never touched. Chapters you already have are skipped, and only what comes after chapter ${b.chapters} goes live, even if the file holds the whole book.</p>${impTable(ST.live.chs, 0)}${bad ? `<div class="note bad">${bad} part${bad === 1 ? '' : 's'} are outside ${MIN} to ${MAX.toLocaleString()} words. Fix the file and upload it again.</div>` : ''}<div class="cta" style="margin-top:14px">${!bad ? '<button class="btn btn-solid btn-lg" id="lim">Add these chapters</button>' : ''}<button class="btn btn-ghost2 btn-lg" id="lcx">Cancel</button></div>${ST.live.chs.length > 25 ? '<div class="note bad">You can add up to 25 chapters at a time.</div>' : ''}`;
     }
     return `<p class="crumb"><a href="#a-write">Author Studio</a> / ${E(b.title)}</p><h1>${E(b.title)} <span class="tag2 ok">${E(b.status)}</span></h1><p class="lede">${b.chapters} chapters · ${FR.compact(b.reads || 0)} reads. New chapters go live straight away and followers are notified.</p>
     <div class="panel" style="margin-top:0"><h2>Add chapters</h2>${done ? '<p class="muted">This story is marked complete, so no more chapters can be added.</p>' : '<div class="cta"><button class="btn btn-solid btn-lg" id="lw">Write the next chapter</button><button class="btn btn-ghost2 btn-lg" id="lu">Upload chapters (.docx or .txt)</button><input type="file" id="lf" accept=".docx,.txt" hidden></div>'}
-    ${chs.length ? `<div class="chlist" style="margin-top:14px">${chs.map((c) => `<a href="#" data-lch="${c.n}"><span style="color:var(--ink);font-size:14px">${c.n}. ${E(c.title || 'Untitled')}</span><span>Edit</span></a>`).join('')}</div>` : ''}</div>
+    ${chs.length ? `<div class="chlist" style="margin-top:14px">${chs.map((c) => `<a href="#" data-lch="${c.n}"><span style="color:var(--ink);font-size:14px">${c.n}. ${E(c.title || 'Untitled')}</span><span>${b.mono === 'free' || c.n <= b.free_chapters ? 'Free' : b.mono === 'coins' ? (b.coin_price || 20) + ' ZUBA' : 'Tier'} · Edit</span></a>`).join('')}</div>` : ''}</div>
+    <div class="panel"><h2>Monetisation</h2><p>Currently <b>${E(MN[b.mono] || b.mono)}</b>${b.mono === 'tier' ? ` at ${FR.usd(b.tier_naira || 0)} a month` : b.mono === 'coins' ? ` at ${b.coin_price || 20} ZUBA a chapter after ${b.free_chapters || 0} free` : ''}.</p><div class="note"><b>This story is live, so access rules are protected.</b> A change takes effect after 14 days' notice, and readers who already unlocked chapters or subscribed keep their access.</div>${pend ? `<div class="note ok"><b>Switching to ${E(MN[pend.to_mono])} on ${new Date(pend.effective).toLocaleDateString()}.</b> Readers have been told.</div>` : `<div class="cta">${['free', 'coins', 'tier'].filter((x) => x !== b.mono).map((x) => `<button class="btn btn-ghost2" data-mono="${x}">Switch to ${E(MN[x])}</button>`).join('')}</div>`}</div>
     <div class="panel"><h2>Story details</h2><form id="lf2" class="stack">${field('Title', `<input id="lt" maxlength="120" value="${E(b.title)}">`)}${field('Synopsis', `<textarea id="lb" rows="5" maxlength="2000">${E(b.blurb || '')}</textarea>`)}
     ${field('Status', sel('ls', [['Ongoing', 'Ongoing'], ['Completed', 'Completed (no more chapters)']], b.status), 'A completed story cannot be reopened.')}
     <fieldset class="fld"><span>Cover</span><div class="coverrow"><div class="cov" id="lcv">${FR.cover(b)}</div><div><input type="file" id="lcf" accept="image/*" hidden><button type="button" class="btn btn-ghost2" id="lcb">Change cover</button></div></div></fieldset><div class="cta"><button class="btn btn-solid btn-lg" type="submit">Save changes</button></div></form></div>`;
@@ -222,8 +258,9 @@ window.FRStudio = (ctx) => {
       upd(); cb.oninput = upd; $('#lcx').onclick = back;
       $('#lsv').onclick = async () => { const w = wc(cb.value); if (w < MIN || w > MAX) return FR.toast(`A chapter must be ${MIN} to ${MAX.toLocaleString()} words. This one has ${w.toLocaleString()}.`); try { await A('chapter', { bookId: bid, n: ST.live.n || undefined, title: $('#ct').value, body: cb.value }); FR.toast('Chapter saved'); ST.live = null; await refresh(); } catch (e) { FR.toast(e.message); } };
     }
-    const li = $('#lim'); if (li) { $('#lcx').onclick = back; li.onclick = async () => { try { await A('append-chapters', { bookId: bid, chapters: ST.live.chs, expect: b.chapters }); FR.toast('Chapters added'); ST.live = null; await refresh(); } catch (e) { FR.toast(e.message); } }; }
+    const li = $('#lim'); if (li) { $('#lcx').onclick = back; li.onclick = async () => { try { const r = await A('append-chapters', { bookId: bid, chapters: ST.live.chs, expect: b.chapters }); FR.toast(`${r.added} new chapter${r.added === 1 ? '' : 's'} added.${r.note || ''}`); ST.live = null; await refresh(); } catch (e) { FR.toast(e.message); } }; }
     else { const lc = $('#lcx'); if (lc) lc.onclick = back; }
+    $$('[data-mono]').forEach((x) => (x.onclick = async () => { if (!confirm('Switch this story to ' + x.dataset.mono + '? Readers are told today and the change takes effect in 14 days. Anything they already unlocked stays theirs.')) return; try { await A('mono-request', { bookId: bid, to: x.dataset.mono }); FR.toast('Change scheduled in 14 days'); await refresh(); } catch (e) { FR.toast(e.message); } }));
     const f = $('#lf2'); if (f) {
       let cover = null; $('#lcb').onclick = () => $('#lcf').click();
       $('#lcf').onchange = async () => { try { cover = await upload($('#lcf').files[0]); $('#lcv').innerHTML = `<img src="${FR.assetUrl(cover)}" alt="New cover">`; FR.toast('Cover uploaded. Save to keep it.'); } catch (e) { FR.toast(e.message); } };
@@ -289,7 +326,7 @@ window.FRStudio = (ctx) => {
   }
 
   return {
-    invalidate,
+    invalidate, fileB64,
     view: async (sub) => (!sub ? ((ST = { tab: 'details', chapter: null, imp: null, live: null }), overview()) : sub.startsWith('book:') ? liveBook(sub.slice(5)) : manuscript(sub)),
     bind: (route, sub) => { if (route === 'a-write') { if (sub && sub.startsWith('book:')) bindLive(sub.slice(5)); else if (sub) bindManuscript(sub); } if (route === 'a-details') bindDetails(); if (route === 'a-contracts') bindContracts(); },
     details, contracts,

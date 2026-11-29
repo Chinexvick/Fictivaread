@@ -14,12 +14,10 @@
   const isAuthor = () => me().role === 'author' || books().some((b) => b.author_id === me().id);
   const ago = FR.ago;
 
-  const NAV = () => [
-    ['home', 'Overview'], ['library', 'My library'], ['wallet', 'ZUBA wallet'], ['vip', 'VIP & memberships'], ['gems', 'Gems'], ['rewards', 'Rewards & tasks'],
-    ['inbox', `Notifications${D.notifs.filter((n) => !n.read).length ? ` <span class="dot">${D.notifs.filter((n) => !n.read).length}</span>` : ''}`], ['profile', 'Profile & settings'],
-    ['grp', 'Author centre'], ['a-write', 'Author Studio'], ['a-home', 'Earnings'], ['a-details', 'Details & payouts'], ['a-contracts', 'Contracts'], ['a-cal', 'Writing calendar'], ['a-reviews', 'Reader reviews'], ['a-msgs', 'Messages'],
-    ['support', 'Help & guidelines'],
-  ];
+  const NAV = () => {
+    const un = D.notifs.filter((n) => !n.read).length;
+    return [...X.nav.reader.map(([k, l]) => (k === 'inbox' ? [k, `Notifications${un ? ` <span class="dot">${un}</span>` : ''}`] : [k, l])), ['grp', 'Author centre'], ...X.nav.author, ['support', 'Help & guidelines']];
+  };
   const renderSide = () => {
     const m = me();
     side.innerHTML = `<div class="me"><div class="avatar">${m.avatar && /^a[0-9a-f]{18}$/.test(m.avatar) ? `<img src="${FR.assetUrl(m.avatar)}" alt="">` : E((m.name || '?')[0].toUpperCase())}</div><div><b>${E(m.name)}</b><span class="badge ${isAuthor() ? 'au' : ''}">${isAuthor() ? 'Author' : 'Reader'}</span></div></div><nav aria-label="Account">${NAV().map(([k, l]) => (k === 'grp' ? `<span class="grp">${l}</span>` : `<a href="#${k}" class="${route === k ? 'on' : ''}">${l}</a>`)).join('')}<a href="#" id="lo">Log out</a></nav>`;
@@ -31,18 +29,11 @@
   const tbl = (head, rows) => `<div class="tbl-wrap"><table class="tbl"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${head.length}" class="empty">Nothing yet.</td></tr>`}</tbody></table></div>`;
   const stat = (s) => `<span class="tag2 ${{ paid: 'ok', approved: 'info', processing: 'warn', requested: 'warn', rejected: 'bad' }[s] || ''}">${{ requested: 'Confirmed', processing: 'Processing', approved: 'Approved', paid: 'Paid', rejected: 'Declined' }[s] || E(s)}</span>`;
 
-  async function pay(body) {
-    try {
-      const r = await A('pay-start', body);
-      sessionStorage.setItem('fr_pay_ref', r.ref);
-      const u = FR.safeUrl(r.url);
-      if (!u) throw new Error('Could not open the payment page.');
-      location.href = u;
-    } catch (e) { FR.toast(e.message); }
-  }
+  const pay = (body) => FRM.pay(body);
 
   const goto = (r) => { if (location.hash === '#' + r) show(); else location.hash = '#' + r; };
-  const ST = FRStudio({ FR, E, A, author, get CFG() { return CFG; }, me, books, byId, refresh: () => refresh(), show: () => show(), goto });
+  const ST = FRStudio({ FR, E, A, author, get CFG() { return CFG; }, D: () => D, me, books, byId, refresh: () => refresh(), show: () => show(), goto });
+  const X = FRDash2({ FR, E, A, author, me, books, byId, D: () => D, get CFG() { return CFG; }, show: () => show(), refresh: () => refresh(), cov, card, tbl, fileB64: ST.fileB64 });
   const V = {
     home() {
       const m = me(), cont = D.progress.map((p) => ({ p, b: byId(p.book_id) })).filter((x) => x.b).sort((a, b) => new Date(b.p.updated_at) - new Date(a.p.updated_at)).slice(0, 6);
@@ -90,6 +81,7 @@
     'a-books': () => { location.replace('#a-write'); return ''; },
   };
 
+  Object.assign(V, X.V);
   async function show() {
     const full = (location.hash || '#home').slice(1), parts = full.split('/'); route = parts[0]; sub = parts.slice(1).join('/');
     if (!V[route]) route = 'home';
@@ -101,7 +93,7 @@
   const refresh = async () => { await load(); AS = null; await show(); };
 
   function bind() {
-    ST.bind(route, sub);
+    ST.bind(route, sub); X.bind(route, sub);
     $$('[data-pack]').forEach((b) => (b.onclick = () => pay({ kind: 'coins', pack: +b.dataset.pack })));
     $$('[data-short]').forEach((b) => (b.onclick = () => pay({ kind: 'short', plan: b.dataset.short })));
     const bv = $('#buyvip'); if (bv) bv.onclick = () => pay({ kind: 'vip' });
@@ -110,7 +102,6 @@
     $$('[data-tstart]').forEach((b) => (b.onclick = async () => { try { await A('task-start', { taskId: +b.dataset.tstart }); if (b.dataset.link) window.open(b.dataset.link, '_blank', 'noopener,noreferrer'); FR.toast('Finish the task, wait a moment, then tap Claim.'); } catch (e) { FR.toast(e.message); } }));
     $$('[data-tclaim]').forEach((b) => (b.onclick = async () => { try { await A('task-claim', { taskId: +b.dataset.tclaim }); FR.toast('Reward added'); refresh(); } catch (e) { FR.toast(e.message); } }));
     $$('[data-n]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); const n = D.notifs.find((x) => String(x.id) === a.dataset.n); if (!n) return; A('read-notifs', {}).catch(() => {}); const p = String(n.ref || '').split(':'); if (p[0] === 'book') location.href = '/book/?id=' + encodeURIComponent(p[1]); else if (p[0] === 'chapter') location.href = `/read/?id=${encodeURIComponent(p[1])}&ch=${encodeURIComponent(p[2])}`; else if (n.kind === 'message' || n.ref === 'inbox') location.hash = '#a-msgs'; else FR.toast(n.text); }));
-    const sb = $('#sbio'); if (sb) sb.onclick = async () => { try { await A('profile', { bio: $('#bio').value }); FR.toast('Saved'); refresh(); } catch (e) { FR.toast(e.message); } };
     const ad = $('#adult'); if (ad) ad.onchange = async () => { try { await A('set-adult', { adult: ad.checked }); FR.toast('Updated'); } catch (e) { FR.toast(e.message); ad.checked = !ad.checked; } };
     const off = $('#off'); if (off) off.onclick = async () => { if (!confirm('Switch off your account? You will not be able to sign in. Contact support to return.')) return; try { await A('delete-account'); FR.tok.clear(); location.href = '/'; } catch (e) { FR.toast(e.message); } };
     $$('[data-reply]').forEach((b) => (b.onclick = async () => { const x = (AS.reviews || [])[+b.dataset.reply], t = $(`[data-rin="${b.dataset.reply}"]`).value.trim(); if (!t) return; try { await A('review-reply', { bookId: x.book_id, rid: x.rid, body: t }); FR.toast('Reply sent'); AS = null; show(); } catch (e) { FR.toast(e.message); } }));
@@ -119,10 +110,6 @@
 
   addEventListener('hashchange', show);
   // Come back from the payment page: confirm the payment, then refresh balances.
-  const ref = sessionStorage.getItem('fr_pay_ref');
-  if (ref) {
-    sessionStorage.removeItem('fr_pay_ref');
-    try { for (let i = 0; i < 6; i++) { const s = await A('pay-status', { ref }); if (s.status === 'paid') { FR.toast('Payment confirmed. Thank you!'); await load(); break; } if (s.status === 'failed') { FR.toast('That payment did not go through.'); break; } await new Promise((r) => setTimeout(r, 2000)); } } catch {}
-  }
+  if (await FRM.settle()) await load();
   show();
 })();

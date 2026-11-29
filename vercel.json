@@ -2,6 +2,30 @@
   "cleanUrls": false,
   "rewrites": [
     {
+      "source": "/blog",
+      "destination": "https://fictiva-api-vick22.vercel.app/api/v1/blog-index"
+    },
+    {
+      "source": "/blog/",
+      "destination": "https://fictiva-api-vick22.vercel.app/api/v1/blog-index"
+    },
+    {
+      "source": "/blog/:slug",
+      "destination": "https://fictiva-api-vick22.vercel.app/api/v1/blog-page?slug=:slug"
+    },
+    {
+      "source": "/blog/:slug/",
+      "destination": "https://fictiva-api-vick22.vercel.app/api/v1/blog-page?slug=:slug"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://fictiva-api-vick22.vercel.app/api/v1/sitemap"
+    },
+    {
+      "source": "/rss.xml",
+      "destination": "https://fictiva-api-vick22.vercel.app/api/v1/rss"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://fictiva-api-vick22.vercel.app/api/:path*"
     }

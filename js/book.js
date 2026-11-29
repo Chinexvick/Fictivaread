@@ -7,7 +7,23 @@
     b = (cat.books || []).find((x) => x.id === id);
   } catch (e) { main.innerHTML = `<p class="empty">${FR.esc(e.message)}</p>`; return; }
   if (!b) { main.innerHTML = '<p class="empty">This story could not be found. <a href="/" style="color:var(--rose);font-weight:600">Back to home</a></p>'; return; }
-  document.title = b.title + ' — Fictiva Read';
+  document.title = b.title + ' by ' + b.author + ' | Read online free on Fictiva Read';
+  (() => {
+    const set = (sel, attr, val, mk) => { let el = document.querySelector(sel); if (!el) { el = document.createElement(mk[0]); Object.entries(mk[1]).forEach(([k, v]) => el.setAttribute(k, v)); document.head.appendChild(el); } el.setAttribute(attr, val); };
+    const desc = ((b.blurb || '').replace(/\s+/g, ' ').trim().slice(0, 155)) || (b.title + ' is a ' + b.genre + ' story on Fictiva Read.');
+    const url = location.origin + '/book/?id=' + encodeURIComponent(id), img = b.cover_asset ? location.origin + '/api/asset?id=' + encodeURIComponent(b.cover_asset) : location.origin + '/img/social.jpg';
+    set('meta[name=description]', 'content', desc, ['meta', { name: 'description' }]);
+    set('link[rel=canonical]', 'href', url, ['link', { rel: 'canonical' }]);
+    set('meta[property="og:title"]', 'content', document.title, ['meta', { property: 'og:title' }]);
+    set('meta[property="og:description"]', 'content', desc, ['meta', { property: 'og:description' }]);
+    set('meta[property="og:image"]', 'content', img, ['meta', { property: 'og:image' }]);
+    set('meta[property="og:url"]', 'content', url, ['meta', { property: 'og:url' }]);
+    set('meta[property="og:type"]', 'content', 'book', ['meta', { property: 'og:type' }]);
+    set('meta[name="twitter:card"]', 'content', 'summary_large_image', ['meta', { name: 'twitter:card' }]);
+    const ld = document.createElement('script'); ld.type = 'application/ld+json';
+    ld.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Book', name: b.title, author: { '@type': 'Person', name: b.author }, genre: b.genre, description: desc, image: img, url, inLanguage: 'en', isAccessibleForFree: b.mono === 'free' });
+    document.head.appendChild(ld);
+  })();
   let det = { chapters: [], reviews: [] };
   try { det = await FR.api('book', { bookId: id }, { auth: FR.signedIn() }); } catch {}
   const price = b.mono === 'free' ? 'Free to read' : b.mono === 'coins' ? `First ${b.free_chapters} chapters free, then ${b.coin_price} ZUBA a chapter` : 'Subscription story';

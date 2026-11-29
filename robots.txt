@@ -1,0 +1,9 @@
+# Fictiva Read: everything public is open to search engines and AI search crawlers.
+User-agent: *
+Allow: /
+Disallow: /me/
+Disallow: /login/
+Disallow: /read/
+Disallow: /api/
+
+Sitemap: https://fictivaread.com/sitemap.xml

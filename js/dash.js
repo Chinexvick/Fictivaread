@@ -5,7 +5,7 @@
   const E = FR.esc, A = (a, b) => FR.api(a, b), AU = (a, b) => FR.api.call(null, a, b);
   const author = (a, b) => fetch('/api/author/' + a, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + FR.tok.get() }, body: JSON.stringify(b || {}) }).then(async (r) => { const t = await r.text(); if (t.trimStart().startsWith('<')) throw new Error('The service is busy. Try again.'); const d = JSON.parse(t || '{}'); if (!r.ok) throw new Error(d.error || 'Something went wrong.'); return d; });
   const view = $('#view'), side = $('#side');
-  let D, CFG = {}, AS = null, route = (location.hash || '#home').slice(1);
+  let D, CFG = {}, AS = null, route = (location.hash || '#home').slice(1).split('/')[0], sub = '';
 
   const load = async () => { [D, CFG] = await Promise.all([A('bootstrap'), A('config').catch(() => ({}))]); };
   try { await load(); } catch (e) { view.innerHTML = `<p class="empty">${E(e.message)}</p>`; return; }
@@ -17,7 +17,7 @@
   const NAV = () => [
     ['home', 'Overview'], ['library', 'My library'], ['wallet', 'ZUBA wallet'], ['vip', 'VIP & memberships'], ['gems', 'Gems'], ['rewards', 'Rewards & tasks'],
     ['inbox', `Notifications${D.notifs.filter((n) => !n.read).length ? ` <span class="dot">${D.notifs.filter((n) => !n.read).length}</span>` : ''}`], ['profile', 'Profile & settings'],
-    ...(isAuthor() ? [['grp', 'Author centre'], ['a-home', 'Earnings'], ['a-books', 'My books'], ['a-cal', 'Writing calendar'], ['a-reviews', 'Reader reviews'], ['a-msgs', 'Messages'], ['a-contracts', 'Contracts']] : []),
+    ['grp', 'Author centre'], ['a-write', 'Author Studio'], ['a-home', 'Earnings'], ['a-details', 'Details & payouts'], ['a-contracts', 'Contracts'], ['a-cal', 'Writing calendar'], ['a-reviews', 'Reader reviews'], ['a-msgs', 'Messages'],
     ['support', 'Help & guidelines'],
   ];
   const renderSide = () => {
@@ -41,6 +41,8 @@
     } catch (e) { FR.toast(e.message); }
   }
 
+  const goto = (r) => { if (location.hash === '#' + r) show(); else location.hash = '#' + r; };
+  const ST = FRStudio({ FR, E, A, author, get CFG() { return CFG; }, me, books, byId, refresh: () => refresh(), show: () => show(), goto });
   const V = {
     home() {
       const m = me(), cont = D.progress.map((p) => ({ p, b: byId(p.book_id) })).filter((x) => x.b).sort((a, b) => new Date(b.p.updated_at) - new Date(a.p.updated_at)).slice(0, 6);
@@ -71,9 +73,8 @@
     support() { return `<h1>Help & guidelines</h1><p class="lede">Email <a href="mailto:${E(CFG.supportEmail || 'info@fictivaread.com')}" style="color:var(--rose);font-weight:600">${E(CFG.supportEmail || 'info@fictivaread.com')}</a> for anything you need.</p><div class="panel" style="margin-top:0"><h2>Content guidelines</h2><p style="white-space:pre-line">${E(CFG.guidelines || 'Our content guidelines will be published here soon.')}</p></div>`; },
     async 'a-home'() {
       AS = AS || await author('state'); const e = AS.earnings || {};
-      return `<h1>Earnings</h1><p class="lede">You earn 50% of every ZUBA spent on your stories. Sales show here as they happen.</p><div class="cards">${card('Available', FR.usd(e.available || 0), true)}${card('Pending', FR.usd(e.pending || 0))}${card('Paid out', FR.usd(e.paid || 0))}${card('Total earned', FR.usd(e.total || 0))}</div><div class="panel"><h2>Withdrawals</h2><p style="color:var(--muted);margin-bottom:12px">Use the account details of the country you live in. Payments are made manually between the 1st and 30th day after you place a withdrawal. Stages: Confirmed, Processing, Approved, Paid. Add or change payout details and request a withdrawal in the app.</p>${tbl(['Requested', 'Amount', 'Status'], (AS.payouts || []).map((p) => `<tr><td>${ago(p.created_at)}</td><td>${FR.usd(p.amount)}</td><td>${stat(p.status)}</td></tr>`))}</div><div class="panel"><h2>By story</h2>${tbl(['Story', 'Reads', 'Earned'], (AS.perBook || []).map((b) => `<tr><td>${E(b.title)}</td><td>${FR.compact(b.reads || 0)}</td><td>${FR.usd(b.cents || 0)}</td></tr>`))}</div>`;
+      return `<h1>Earnings</h1><p class="lede">You earn 50% of every ZUBA spent on your stories. Sales show here as they happen.</p><div class="cards">${card('Available', FR.usd(e.available || 0), true)}${card('Pending', FR.usd(e.pending || 0))}${card('Paid out', FR.usd(e.paid || 0))}${card('Total earned', FR.usd(e.total || 0))}</div><div class="panel"><h2>Withdrawals</h2><p style="color:var(--muted);margin-bottom:12px">Use the account details of the country you live in. Payments are made manually between the 1st and 30th day after you place a withdrawal. Stages: Confirmed, Processing, Approved, Paid. Add your payout details and request a withdrawal under <a href="#a-details" style="color:var(--rose);font-weight:600">Details &amp; payouts</a>.</p>${tbl(['Requested', 'Amount', 'Status'], (AS.payouts || []).map((p) => `<tr><td>${ago(p.created_at)}</td><td>${FR.usd(p.amount)}</td><td>${stat(p.status)}</td></tr>`))}</div><div class="panel"><h2>By story</h2>${tbl(['Story', 'Reads', 'Earned'], (AS.perBook || []).map((b) => `<tr><td>${E(b.title)}</td><td>${FR.compact(b.reads || 0)}</td><td>${FR.usd(b.cents || 0)}</td></tr>`))}</div>`;
     },
-    async 'a-books'() { const mine = books().filter((b) => b.author_id === me().id); return `<h1>My books</h1><p class="lede">Upload and edit chapters in the app or from the Author centre. Stories marked Completed are locked.</p>${tbl(['Story', 'Rating', 'Chapters', 'Status'], mine.map((b) => `<tr><td><a href="/book/?id=${encodeURIComponent(b.id)}"><b>${E(b.title)}</b></a></td><td>${E(b.age_rating || '16+')}</td><td>${b.chapters}</td><td>${E(b.status)}</td></tr>`))}`; },
     async 'a-cal'() {
       const r = await A('author-calendar'), days = new Set((r.days || []).map((x) => x.d)), today = new Date(r.today + 'T00:00:00'), from = r.from ? new Date(r.from + 'T00:00:00') : null;
       const y = today.getFullYear(), mo = today.getMonth(), n = new Date(y, mo + 1, 0).getDate(), lead = new Date(y, mo, 1).getDay();
@@ -83,20 +84,24 @@
     },
     async 'a-reviews'() { AS = AS || await author('state'); const rv = AS.reviews || []; return `<h1>Reader reviews</h1><p class="lede">Reply to your readers. They are notified by email and in the app.</p><div class="panel" style="margin-top:0">${rv.length ? rv.map((x, i) => `<div class="rev"><b>${E(x.title)}</b> · ${E(x.author)} <span class="stars">${'★'.repeat(Math.round(x.rating))}</span><p>${E(x.body || '')}</p>${x.reply ? `<div class="reply"><b>Your reply:</b> ${E(x.reply)}</div>` : `<div class="cm-form"><input maxlength="600" placeholder="Write a reply" data-rin="${i}"><button class="btn btn-solid" data-reply="${i}">Reply</button></div>`}</div>`).join('') : '<p class="empty">No reviews yet.</p>'}</div>`; },
     async 'a-msgs'() { const r = await A('inbox'); return `<h1>Messages</h1><p class="lede">Chat with our editorial team.</p><div class="panel" style="margin-top:0"><div class="msgs">${(r.messages || []).map((m) => `<div class="msg ${m.from_staff ? '' : 'me'}"><small>${m.from_staff ? E(m.staff || 'Fictiva team') : 'You'}</small>${E(m.body)}</div>`).join('') || '<p class="empty">No messages yet.</p>'}</div><form class="cm-form" id="mf"><input id="mb" maxlength="1500" placeholder="Write a reply" autocomplete="off"><button class="btn btn-solid">Send</button></form></div>`; },
-    async 'a-contracts'() { AS = AS || await author('state'); return `<h1>Contracts</h1><p class="lede">Offers from our editors. Review and sign them in the app.</p>${tbl(['Number', 'Story', 'Type', 'Status'], (AS.contracts || []).map((c) => `<tr><td>${E(c.number || '')}</td><td>${E(c.title)}</td><td>${E(c.kind)}</td><td><span class="tag2 info">${E(c.status)}</span></td></tr>`))}`; },
+    'a-write': (x) => ST.view(x),
+    'a-details': () => ST.details(),
+    'a-contracts': () => ST.contracts(),
+    'a-books': () => { location.replace('#a-write'); return ''; },
   };
 
   async function show() {
-    route = (location.hash || '#home').slice(1);
+    const full = (location.hash || '#home').slice(1), parts = full.split('/'); route = parts[0]; sub = parts.slice(1).join('/');
     if (!V[route]) route = 'home';
     renderSide();
     view.innerHTML = '<p class="empty">Loading…</p>';
-    try { view.innerHTML = await V[route](); } catch (e) { view.innerHTML = `<p class="empty">${E(e.message)}</p>`; return; }
+    try { view.innerHTML = await V[route](sub); } catch (e) { view.innerHTML = `<p class="empty">${E(e.message)}</p>`; return; }
     bind();
   }
   const refresh = async () => { await load(); AS = null; await show(); };
 
   function bind() {
+    ST.bind(route, sub);
     $$('[data-pack]').forEach((b) => (b.onclick = () => pay({ kind: 'coins', pack: +b.dataset.pack })));
     $$('[data-short]').forEach((b) => (b.onclick = () => pay({ kind: 'short', plan: b.dataset.short })));
     const bv = $('#buyvip'); if (bv) bv.onclick = () => pay({ kind: 'vip' });

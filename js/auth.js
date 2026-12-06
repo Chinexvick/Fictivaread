@@ -33,7 +33,8 @@
     };
   }
   function setup() {
-    card.innerHTML = head('Set up your profile', 'Your pen name and full name are locked once saved. Contact info@fictivaread.com to change them later.') + `<form id="f"><label class="fld"><span>Pen name (shown publicly)</span><input id="n" minlength="2" maxlength="40" required></label><label class="fld"><span>Full name (private)</span><input id="fn" maxlength="80" required></label><label class="fld"><span>Country</span><select id="co">${countries.map((c) => `<option>${c}</option>`).join('')}</select></label><button class="btn btn-solid btn-lg" id="b">Finish</button></form>`;
+    card.innerHTML = head('Set up your profile', 'Your pen name and full name are locked once saved. Contact info@fictivaread.com to change them later.') + `<form id="f"><label class="fld"><span>Pen name (shown publicly)</span><input id="n" minlength="2" maxlength="40" required></label><label class="fld"><span>Full name (private)</span><input id="fn" maxlength="80" required></label><label class="fld"><span>Country</span>${FRWorld.field('co', { value: 'Nigeria' })}</label><button class="btn btn-solid btn-lg" id="b">Finish</button></form>`;
+    FRWorld.wire(card);
     document.getElementById('f').onsubmit = async (e) => {
       e.preventDefault(); setErr(''); const b = document.getElementById('b'); busy(b, true, 'Finish');
       try { await FR.api('profile', { name: document.getElementById('n').value.trim(), fullName: document.getElementById('fn').value.trim(), country: document.getElementById('co').value, onboarded: true }); location.href = next; } catch (er) { setErr(er.message); busy(b, false, 'Finish'); }

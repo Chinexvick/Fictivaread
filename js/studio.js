@@ -97,7 +97,7 @@ window.FRStudio = (ctx) => {
   /* ---------- manuscript editor ---------- */
   async function manuscript(id) {
     const s = await state(true);
-    let m = id === 'new' ? { id: '', title: '', genre: 'Romance', genre_other: '', age_rating: '16+', warnings: [], blurb: '', tags: [], mono: 'free', free_chapters: 0, tier_naira: 299, cover_asset: null, is_short: false, outline: '', characters: '', ai_use: 'none', status: 'draft' } : (s.manuscripts || []).find((x) => x.id === id);
+    let m = id === 'new' ? { id: '', title: '', genre: 'Romance', genre_other: '', age_rating: '16+', warnings: [], blurb: '', tags: [], mono: 'free', free_chapters: 0, tier_naira: 299, cover_asset: null, is_short: false, fanfiction: false, fan_universe: '', fan_chars: '', outline: '', characters: '', ai_use: 'none', status: 'draft' } : (s.manuscripts || []).find((x) => x.id === id);
     if (!m) return `<p class="empty">That story was not found. <a href="#a-write">Back to Author Studio</a></p>`;
     const chs = (s.chapters || []).filter((c) => c.ms_id === m.id).sort((a, b) => a.n - b.n), total = chs.reduce((a, c) => a + (c.words || 0), 0), ed = id === 'new' || editable(m);
     const tabs = id === 'new' ? '' : `<div class="tabs">${[['details', 'Details'], ['chapters', `Chapters (${chs.length})`], ['submit', 'Submit']].map(([k, l]) => `<button type="button" data-tab="${k}" class="${ST.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
@@ -120,6 +120,8 @@ window.FRStudio = (ctx) => {
       ${field('Did you use AI tools?', sel('mai', [['none', 'No, I wrote it myself'], ['assisted', 'AI helped (ideas or editing)'], ['generated', 'Parts were written by AI']], m.ai_use || 'none'))}
       <fieldset class="fld"><span>How readers pay</span><div class="two">${field('Model', sel('mm', [['free', 'Free: every chapter is free'], ['coins', 'ZUBA: some chapters free, then pay per chapter'], ['tier', 'Tier: readers pay a monthly subscription to read']], m.mono))}${field('Free chapters', `<input id="mf2" type="number" min="0" max="20" value="${m.free_chapters || 0}">`)}</div><div id="tiere" style="display:${m.mono === 'tier' ? 'block' : 'none'}">${field('Monthly subscription price (USD)', `<input id="mti" type="number" step="0.01" min="0.99" max="99.99" value="${((m.tier_naira || 299) / 100).toFixed(2)}">`, 'Readers pay this every month to read the whole story. Anyone can change or cancel at the end of the month.')}</div><small class="hint">Chapters cost 20 ZUBA each in ZUBA mode. You earn a share of every ZUBA spent on your story.</small></fieldset>
       <label class="rad one"><input type="checkbox" id="ms" ${m.is_short ? 'checked' : ''}><b>This is a short story</b><small>Short stories finish in one go and do not need ${NEED.toLocaleString()} words.</small></label>
+      <label class="rad one"><input type="checkbox" id="mfan" ${m.fanfiction ? 'checked' : ''} data-had="${m.fan_accepted_at ? 1 : 0}"><b>This is fan fiction</b><small>A story set in someone else's world or with their characters. You will read and accept our fan fiction rules first.</small></label>
+      <div id="mfanbox" ${m.fanfiction ? '' : 'hidden'}><div class="two">${field('Original universe or source', `<input id="mfu" maxlength="160" value="${E(m.fan_universe || '')}" placeholder="Name of the book, show, anime or game">`)}${field('Characters used', `<input id="mfc" maxlength="400" value="${E(m.fan_chars || '')}" placeholder="Character names, separated by commas">`)}</div><p class="muted">Fan fiction is unofficial. It is free to read and can only be monetized with approval.</p></div>
       <fieldset class="fld"><span>Cover</span><div class="coverrow"><div class="cov" id="mcv">${coverImg(m.cover_asset, m.title)}</div><div><input type="file" id="mcf" accept="image/*" hidden><button type="button" class="btn btn-ghost2" id="mcb">Upload cover</button><p class="muted" style="margin-top:8px">A tall picture works best. We shrink it for you.</p></div></div></fieldset>
       <div class="cta"><button class="btn btn-solid btn-lg" type="submit">${id === 'new' ? 'Create story' : 'Save details'}</button>${id !== 'new' ? '<button type="button" class="btn btn-ghost2 btn-lg" id="mdel">Delete story</button>' : ''}</div></form>`;
     } else if (ST.tab === 'chapters') body = await chaptersTab(m, chs, ed);
@@ -151,7 +153,7 @@ window.FRStudio = (ctx) => {
   const aiText = { none: 'No, written entirely by me.', assisted: 'AI helped with ideas or editing.', generated: 'Parts were written by AI.' };
   async function submitTab(m, chs, total, ed, s) {
     const kyc = s.kyc, email = (me() || {}).email || '';
-    const dial = kyc ? (DIALS.find((d) => (kyc.phone || '').startsWith(d)) || '+234') : '+234', local = kyc ? (kyc.phone || '').replace(dial, '').trim() : '';
+    const sp = kyc ? FRWorld.splitDial(kyc.phone) : { dial: '+234', rest: '' }, dial = sp.dial, local = sp.rest;
     const idt = kyc && ID_TYPES.includes(kyc.id_type) ? kyc.id_type : 'National ID';
     const kstat = !kyc ? '<span class="tag2 warn">Not added yet</span>' : kyc.status === 'verified' ? '<span class="tag2 ok">Verified</span>' : kyc.status === 'rejected' ? '<span class="tag2 bad">Needs attention</span>' : '<span class="tag2 info">Waiting for approval</span>';
     const rows = [
@@ -165,7 +167,7 @@ window.FRStudio = (ctx) => {
     <p class="muted" style="margin-bottom:12px">Our editors need to know who you are before they can offer you a contract. Your ID is stored privately and only seen by admins.</p>
     <form id="kfs" class="stack" ${ed ? '' : 'inert'}>${field('Legal name', `<input id="sn" maxlength="80" value="${E(kyc ? kyc.legal_name : '')}" placeholder="As shown on your ID" autocomplete="off">`, 'This cannot match a pen name. It must be the name on your ID.')}
     ${field('Email', `<input id="se" value="${E(email)}" readonly>`)}
-    <div class="two">${field('Phone number', `<div class="phone"><select id="sdl">${DIALS.map((d) => `<option ${d === dial ? 'selected' : ''}>${d}</option>`).join('')}</select><input id="sph" inputmode="tel" maxlength="20" value="${E(local)}" placeholder="8012345678"></div>`)}${field('Home address', `<input id="sad" maxlength="300" value="${E(kyc ? kyc.address : '')}" placeholder="Street, city, country">`)}</div>
+    <div class="two">${field('Phone number', `<div class="phone">${FRWorld.field('sdl', { mode: 'dial', value: dial })}<input id="sph" inputmode="tel" maxlength="20" value="${E(local)}" placeholder="8012345678"></div>`)}${field('Home address', `<input id="sad" maxlength="300" value="${E(kyc ? kyc.address : '')}" placeholder="Street, city, country">`)}</div>
     <fieldset class="fld"><span>ID type</span><div class="chips">${ID_TYPES.map((t) => `<label class="chip"><input type="radio" name="sidt" value="${E(t)}" ${t === idt ? 'checked' : ''}>${E(t)}</label>`).join('')}</div></fieldset>
     <div class="two">${field('Photo of your ID', '<input id="sim" type="file" accept="image/*">', kyc && kyc.has_image ? 'A photo is on file. Choose a new one only if you want to replace it.' : 'A clear photo of the front of your ID.')}${field('ID number', `<input id="sin" maxlength="60" autocomplete="off" placeholder="${kyc ? 'Only type this to update your ID' : ''}">`, 'Stored privately and encrypted.')}</div></form></div>
     <div class="panel"><h2>2. Book details</h2><dl class="terms"><dt>Title</dt><dd>${E(m.title)}</dd><dt>Genre</dt><dd>${E(m.genre || '')}</dd><dt>Age rating</dt><dd>${E(m.age_rating || '')}</dd><dt>Tags</dt><dd>${E((m.tags || []).join(', ') || 'None')}</dd></dl><p class="muted"><a href="#" data-tab="details">Edit story details</a></p></div>
@@ -185,9 +187,22 @@ window.FRStudio = (ctx) => {
       let cover = null;
       $('#mcb').onclick = () => $('#mcf').click();
       $('#mcf').onchange = async () => { try { cover = await upload($('#mcf').files[0]); $('#mcv').innerHTML = `<img src="${FR.assetUrl(cover)}" alt="New cover">`; FR.toast('Cover uploaded. Save to keep it.'); } catch (e) { FR.toast(e.message); } };
+      let fanOk = !!($('#mfan') && $('#mfan').dataset.had === '1');
+      const fanAsk = () => new Promise((res) => {
+        const o = document.createElement('div'); o.className = 'gmodal';
+        o.innerHTML = `<div class="gm-in fanm"><h2>Fan fiction rules</h2><div class="readbox" id="frb" tabindex="0" style="max-height:52vh;overflow:auto;white-space:pre-wrap">${E(window.FAN_RULES || '')}</div><p class="muted" id="frh">Scroll to the end to accept.</p><div class="gm-act"><button class="btn btn-ghost2" id="frn">No, I don't</button><button class="btn btn-solid" id="fry" disabled>I accept</button></div></div>`;
+        document.body.appendChild(o); const rb = o.querySelector('#frb'), y = o.querySelector('#fry');
+        const chk = () => { if (rb.scrollTop + rb.clientHeight >= rb.scrollHeight - 20) { y.disabled = false; o.querySelector('#frh').textContent = 'You can accept now.'; } };
+        rb.addEventListener('scroll', chk); setTimeout(chk, 200);
+        y.onclick = () => { o.remove(); res(true); }; o.querySelector('#frn').onclick = () => { o.remove(); res(false); };
+      });
+      const mf = $('#mfan'); if (mf) mf.onchange = async () => {
+        if (mf.checked && !fanOk) { const ok = await fanAsk(); if (!ok) { mf.checked = false; FR.toast('Fan fiction needs your agreement to the rules, so it cannot be uploaded.'); } else fanOk = true; }
+        $('#mfanbox').hidden = !mf.checked;
+      };
       f.onsubmit = async (e) => {
         e.preventDefault();
-        const g = $('#mg').value, body = { id: id === 'new' ? undefined : id, title: $('#mt').value, genre: g, genreOther: $('#mgo').value, ageRating: ($('input[name=mr]:checked') || {}).value || '16+', warnings: $$('input[name=mw]:checked').map((x) => x.value), blurb: $('#msb').value, tags: $('#mtag').value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 12), mono: $('#mm').value, free: +$('#mf2').value || 0, tier: Math.round((parseFloat(($('#mti') || {}).value) || 2.99) * 100), cover, isShort: $('#ms').checked, outline: $('#mo').value, characters: $('#mc').value, aiUse: $('#mai').value };
+        const g = $('#mg').value, body = { id: id === 'new' ? undefined : id, title: $('#mt').value, genre: g, genreOther: $('#mgo').value, ageRating: ($('input[name=mr]:checked') || {}).value || '16+', warnings: $$('input[name=mw]:checked').map((x) => x.value), blurb: $('#msb').value, tags: $('#mtag').value.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 12), mono: $('#mm').value, free: +$('#mf2').value || 0, tier: Math.round((parseFloat(($('#mti') || {}).value) || 2.99) * 100), cover, isShort: $('#ms').checked, outline: $('#mo').value, characters: $('#mc').value, aiUse: $('#mai').value, fanfiction: $('#mfan').checked, fanUniverse: $('#mfu').value, fanChars: $('#mfc').value, fanAccepted: fanOk };
         if (g === 'Other' && !body.genreOther.trim()) return FR.toast('Type your own genre in the box below the genre list.');
         try { const r = await author('ms-save', body); invalidate(); FR.toast(id === 'new' ? 'Story created. Now add your chapters.' : 'Saved'); if (id === 'new') { ST.tab = 'chapters'; goto('a-write/' + r.id); } else ctx.show(); } catch (er) { FR.toast(er.message); }
       };
@@ -297,11 +312,11 @@ window.FRStudio = (ctx) => {
         body += `<div class="note"><b>This is an offer, not the contract.</b> If you accept, our editors are told and will send you the full contract here. You read it and sign it before anything is binding.</div>`;
         body += `<h3 class="sub">Offer summary</h3><div class="readbox short">${E(c.terms || '')}</div>`;
         if (c.status === 'offer_accepted') body += `<div class="note ok"><b>You accepted this offer.</b> Watch this page. The full contract will appear here for you to read and sign.</div>`;
-        if (open) body += `<div class="cta" style="margin-top:12px"><button class="btn btn-solid" data-acc="${c.id}">Accept offer</button><button class="btn btn-ghost2" data-chg="${c.id}">Ask for changes</button><button class="btn btn-ghost2" data-dec="${c.id}">Decline</button></div>`;
+        if (open) body += `<div class="cta" style="margin-top:12px"><button class="btn btn-solid" data-acc="${c.id}">Accept offer</button><button class="btn btn-ghost2" data-dec="${c.id}">Decline</button></div>`;
       } else {
         if (rows.length) body += `<dl class="terms">${rows.map(([k, v]) => `<dt>${E(k.replace(/([A-Z])/g, ' $1').toLowerCase())}</dt><dd>${E(v)}</dd>`).join('')}</dl>`;
         body += `<h3 class="sub">${open ? 'Read the full contract before you sign' : 'The contract'}</h3><div class="readbox" id="rb${c.id}" tabindex="0">${E(c.terms || '')}</div>`;
-        if (open) body += `<div class="signbox"><p class="muted" id="rh${c.id}">Scroll to the end of the contract to unlock signing.</p><label class="rad one"><input type="checkbox" id="rc${c.id}" disabled><b>I have read this whole contract and I agree to it.</b></label>${field('Type your full legal name to sign', `<input id="rn${c.id}" maxlength="120" placeholder="Your legal name" autocomplete="off" disabled>`, 'Use the same name as on your author details. This is your electronic signature.')}<div class="cta"><button class="btn btn-solid btn-lg" data-sign="${c.id}" disabled>Sign contract</button><button class="btn btn-ghost2" data-chg="${c.id}">Ask for changes</button><button class="btn btn-ghost2" data-dec="${c.id}">Decline</button></div></div>`;
+        if (open) body += `<div class="signbox"><p class="muted" id="rh${c.id}">Scroll to the end of the contract to unlock signing.</p><label class="rad one"><input type="checkbox" id="rc${c.id}" disabled><b>I have read this whole contract and I agree to it.</b></label>${field('Type your full legal name to sign', `<input id="rn${c.id}" maxlength="120" placeholder="Your legal name" autocomplete="off" disabled>`, 'Use the same name as on your author details. This is your electronic signature.')}<div class="sigwrap"><div class="sigtop"><b>Sign with your mouse or finger</b><button type="button" class="btn btn-ghost2 sm" data-sigclr="${c.id}">Clear</button></div><canvas class="sigpad" id="sg${c.id}" width="560" height="170"></canvas></div><div class="cta"><button class="btn btn-solid btn-lg" data-sign="${c.id}" disabled>Sign contract</button><button class="btn btn-ghost2" data-dec="${c.id}">Decline</button></div></div>`;
         if (c.status === 'accepted') body += `<div class="note ok"><b>Signed${c.signed_name ? ' by ' + E(c.signed_name) : ''}${c.signed_at ? ' on ' + E(new Date(c.signed_at).toLocaleDateString()) : ''}.</b>${c.expires_at ? ' Runs until ' + E(String(c.expires_at).slice(0, 10)) + '.' : ''} <button class="btn btn-ghost2 sm" data-pdf="${c.id}" style="margin-left:8px">Save as PDF</button></div>`;
       }
       if (c.status === 'negotiating') body += `<div class="note"><b>Your request:</b> ${E(c.negotiation || '')}<br>The editors are reviewing it and will send an updated version.</div>`;
@@ -313,14 +328,22 @@ window.FRStudio = (ctx) => {
   function bindContracts() {
     const run = (body, ok) => async () => { try { await author('contract', body); invalidate(); FR.toast(ok); ctx.show(); } catch (e) { FR.toast(e.message); } };
     $$('[data-acc]').forEach((x) => (x.onclick = () => confirm('Accept this offer? Our editors will then send you the full contract to read and sign.') && run({ id: +x.dataset.acc, accept: true }, 'Offer accepted. The full contract is coming.')()));
-    $$('[data-dec]').forEach((x) => (x.onclick = () => confirm('Decline? You can ask for changes instead.') && run({ id: +x.dataset.dec, accept: false }, 'Declined')()));
-    $$('[data-chg]').forEach((x) => (x.onclick = async () => { const msg = prompt('What would you like changed? Be specific.'); if (!msg) return; try { await author('contract-change', { id: +x.dataset.chg, message: msg }); invalidate(); FR.toast('Sent to our editors'); ctx.show(); } catch (e) { FR.toast(e.message); } }));
+    $$('[data-dec]').forEach((x) => (x.onclick = () => confirm('Decline? The editors will be told.') && run({ id: +x.dataset.dec, accept: false }, 'Declined')()));
     $$('[data-sign]').forEach((x) => { const id = x.dataset.sign, rb = $('#rb' + id), cb = $('#rc' + id), nm = $('#rn' + id), hint = $('#rh' + id);
       const unlock = () => { cb.disabled = false; nm.disabled = false; hint.textContent = 'You can sign now.'; };
       const check = () => { if (rb.scrollTop + rb.clientHeight >= rb.scrollHeight - 24) unlock(); };
       rb.addEventListener('scroll', check); setTimeout(check, 200);
-      const ready = () => (x.disabled = !(cb.checked && nm.value.trim().length >= 3)); cb.onchange = ready; nm.oninput = ready;
-      x.onclick = () => confirm('Sign this contract? This is legally binding.') && run({ id: +id, accept: true, name: nm.value.trim(), read: true }, 'Contract signed. Congratulations!')();
+      const cv = $('#sg' + id), g = cv.getContext('2d'); let drawing = false, inked = false;
+      g.lineWidth = 3; g.lineCap = 'round'; g.strokeStyle = '#1A1A2E';
+      const pt = (e) => { const r = cv.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return [(t.clientX - r.left) * cv.width / r.width, (t.clientY - r.top) * cv.height / r.height]; };
+      const down = (e) => { e.preventDefault(); drawing = true; const [px, py] = pt(e); g.beginPath(); g.moveTo(px, py); g.lineTo(px + 0.1, py + 0.1); g.stroke(); inked = true; ready(); };
+      const move = (e) => { if (!drawing) return; e.preventDefault(); const [px, py] = pt(e); g.lineTo(px, py); g.stroke(); };
+      const up = () => { drawing = false; };
+      cv.addEventListener('mousedown', down); cv.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+      cv.addEventListener('touchstart', down, { passive: false }); cv.addEventListener('touchmove', move, { passive: false }); cv.addEventListener('touchend', up);
+      const clr = $(`[data-sigclr="${id}"]`); if (clr) clr.onclick = () => { g.clearRect(0, 0, cv.width, cv.height); inked = false; ready(); };
+      const ready = () => (x.disabled = !(cb.checked && nm.value.trim().length >= 3 && inked)); cb.onchange = ready; nm.oninput = ready;
+      x.onclick = () => { if (!confirm('Sign this contract? This is legally binding.')) return; const out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height; const o = out.getContext('2d'); o.fillStyle = '#fff'; o.fillRect(0, 0, out.width, out.height); o.drawImage(cv, 0, 0); run({ id: +id, accept: true, name: nm.value.trim(), read: true, signature: out.toDataURL('image/png') }, 'Contract signed. Congratulations!')(); };
     });
     $$('[data-pdf]').forEach((x) => (x.onclick = () => { const c = (AS && AS.contracts || []).find((y) => String(y.id) === x.dataset.pdf); if (!c) return; const w = window.open('', '_blank'); if (!w) return FR.toast('Allow pop-ups to save the PDF'); w.document.write(`<!doctype html><title>${E(c.title)} contract</title><body style="font:14px/1.7 Georgia,serif;max-width:720px;margin:40px auto;padding:0 20px"><h1 style="color:#650d28">Fictiva Read: ${E(c.title)}</h1><pre style="white-space:pre-wrap;font:inherit">${E(c.terms)}</pre>`); w.document.close(); setTimeout(() => w.print(), 400); }));
   }

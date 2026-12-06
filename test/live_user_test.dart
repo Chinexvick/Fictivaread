@@ -1,0 +1,50 @@
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fictiva_read/data/models.dart';
+import 'package:fictiva_read/state/app_state.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  test('signed-in flows against the live API', () async {
+    HttpOverrides.global = null;
+    final s = AppState.I;
+    s.token = const String.fromEnvironment('TEST_TOKEN');
+    s.guest = false;
+    await s.refresh();
+    expect(s.memberId, '100000001');
+    expect(s.coins, 60);
+    expect(s.onboarded, false);
+    expect(await s.updateProfile(newName: 'Dart Tester', newFullName: 'Dart Test', newCountry: 'Nigeria', newRegion: 'Lagos', genres: ['Romance', 'Mafia', 'Fantasy'], newAvatar: 'p:5', done: true), null);
+    expect(s.name, 'Dart Tester');
+    expect(s.onboarded, true);
+    expect(s.favGenres.length, 3);
+    expect(await s.checkIn(), 3);
+    expect(s.bonus, 3);
+    final b3 = s.books.firstWhere((b) => b.id == 'b3');
+    expect(s.canRead(b3, 5), false);
+    expect(await s.waitFree(b3), null);
+    expect(s.canRead(b3, 5), true);
+    expect(s.unlockChapter(b3, 6), true);
+    s.toggleFollow('Amara Nwosu');
+    s.setProgress(b3, 5);
+    await Future.delayed(const Duration(seconds: 4));
+    await s.refresh();
+    expect(s.unlocked['b3'], {5, 6});
+    expect(s.spendable, 59);
+    expect(s.following, {'Amara Nwosu'});
+    expect(s.progress['b3'], 5);
+    expect(s.waitReadyAt(b3) != null, true);
+    expect(s.taskDone('follow'), true);
+    expect(await s.claimTask('follow'), null);
+    expect(await s.publish(title: 'Dart Story', genre: 'Mafia', blurb: 'Test blurb.', mono: Monetisation.free, chapterTitle: 'Opening', chapterBody: 'A first chapter that is comfortably longer than fifty characters in total.'), null);
+    expect(s.mine.length, 1);
+    expect(await s.saveChapter(s.mine.first, title: 'Second', body: 'A second chapter that is comfortably longer than fifty characters too.'), null);
+    expect((await s.chapter(s.mine.first, 2)).$1, 'Second');
+    expect(await s.review(b3, 5, 'Gripping'), null);
+    await s.refresh();
+    expect(s.myReviews.length, 1);
+    expect(s.tx.isNotEmpty, true);
+    expect(s.notifications.isNotEmpty, true);
+    expect(await s.deleteAccount(), true);
+  });
+}

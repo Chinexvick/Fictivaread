@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../data/agree_rules.dart';
 import '../state/app_state.dart';
 import 'theme.dart';
 
@@ -6,8 +7,8 @@ import 'theme.dart';
 /// Returns true once the person has tapped the agree button and the server has recorded it.
 Future<bool> showGuidelinesAgree(BuildContext context, {required bool author}) async {
   final s = AppState.I;
-  final text = '${author ? s.cfg['guidelines'] : s.cfg['readerGuidelines']}'.trim();
-  if (text.isEmpty || text == 'null') return true;
+  var text = '${author ? s.cfg['authorGuidelines'] : s.cfg['readerGuidelines']}'.trim();
+  if (text.isEmpty || text == 'null') text = author ? authorRules : readerRules;
   var busy = false;
   final ok = await showDialog<bool>(
     context: context,

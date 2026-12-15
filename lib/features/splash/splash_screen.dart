@@ -4,6 +4,7 @@ import '../../core/theme.dart';
 import '../home/home_screen.dart';
 import '../../state/app_state.dart';
 import '../auth/setup_flow.dart';
+import '../../core/guidelines_dialog.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -16,8 +17,13 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 2300), () {
+    Future.delayed(const Duration(milliseconds: 2300), () async {
       if (!mounted) return;
+      // Right after the welcome screen: everyone agrees to the community guidelines once.
+      if (!AppState.I.guidelinesLocal) {
+        await showGuidelinesAgree(context, author: false);
+        if (!mounted) return;
+      }
       Navigator.of(context).pushReplacement(PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 600),
         pageBuilder: (_, _, _) => !AppState.I.guest && !AppState.I.onboarded ? const SetupFlow() : (AppState.I.introSeen ? const HomeScreen() : const ChooseTypeScreen()),

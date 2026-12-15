@@ -30,6 +30,8 @@ class AppState extends ChangeNotifier {
   DateTime? shortUntil;
   bool adultOk = false;
   bool guidelinesOk = true, authorGuidelinesOk = true;
+  /// True once this phone has shown the community guidelines and the person agreed (works before sign-up).
+  bool guidelinesLocal = !online;
   bool get isAuthor => books.any((b) => b.authorId == 'me') || authorRole;
   bool authorRole = false;
   Future<Map<String, dynamic>?> api(String action, [Map<String, dynamic> body = const {}]) => _post(action, body);
@@ -115,6 +117,7 @@ class AppState extends ChangeNotifier {
       language = await _store.read(key: 'fr_lang') ?? 'English';
       listMode = await _store.read(key: 'fr_list') == '1';
       introSeen = await _store.read(key: 'fr_intro') == '1' || !online;
+      guidelinesLocal = await _store.read(key: 'fr_guide') == '1' || !online;
       final g = await _store.read(key: 'fr_genres');
       if (g != null && g.isNotEmpty) favGenres = g.split('|');
     } catch (_) {}
@@ -332,6 +335,10 @@ class AppState extends ChangeNotifier {
     shortUntil = DateTime.tryParse('${me['short_until']}')?.toLocal();
     adultOk = me['adult_ok'] == true;
     guidelinesOk = me['guidelines_ok'] != false;
+    if (!guidelinesOk && guidelinesLocal) {
+      guidelinesOk = true;
+      _post('accept-guidelines', {'kind': 'reader'});
+    }
     authorGuidelinesOk = me['author_guidelines_ok'] != false;
     authorRole = me['role'] == 'author';
     chaptersRead = ((me['chapters_read'] as num?) ?? 0).toInt();
@@ -863,6 +870,10 @@ class AppState extends ChangeNotifier {
 
   /// Records that the person agreed to the community (or author) guidelines.
   Future<bool> acceptGuidelines({bool author = false}) async {
+    if (!author) {
+      guidelinesLocal = true;
+      _store.write(key: 'fr_guide', value: '1').catchError((_) {});
+    }
     if (token == null) {
       if (author) { authorGuidelinesOk = true; } else { guidelinesOk = true; }
       return true;

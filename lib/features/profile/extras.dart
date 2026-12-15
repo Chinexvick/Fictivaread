@@ -196,7 +196,7 @@ class VipScreen extends StatelessWidget {
         },
       ),
       const SizedBox(height: 10),
-      Text('Pay securely with card, bank transfer or USSD through Paga. VIP switches on as soon as your payment is confirmed.', style: FrText.body(size: 12)),
+      Text('Pay securely with card, bank transfer or USSD securely. VIP switches on as soon as your payment is confirmed.', style: FrText.body(size: 12)),
     ]);
   }
 }

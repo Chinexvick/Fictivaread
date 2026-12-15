@@ -5,8 +5,8 @@ import '../state/app_state.dart';
 import 'theme.dart';
 import 'widgets/common.dart';
 
-/// Opens the Paga checkout in the browser, then waits here until the server confirms the payment.
-/// Coins, VIP and subscriptions are only ever delivered by the server after Paga confirms, never by the app.
+/// Opens the secure checkout in the browser, then waits here until the server confirms the payment.
+/// Coins, VIP and subscriptions are only ever delivered by the server after the payment is confirmed, never by the app.
 Future<bool> payFlow(BuildContext context, Map<String, dynamic> body) async {
   final s = AppState.I;
   final p = await s.startPayment(body);

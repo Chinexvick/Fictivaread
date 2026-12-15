@@ -598,7 +598,7 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
-  /// Starts a Paga checkout. Returns the checkout address and reference, or null with [lastError] set.
+  /// Starts a checkout. Returns the checkout address and reference, or null with [lastError] set.
   Future<({String url, String ref})?> startPayment(Map<String, dynamic> body) async {
     final r = await _post('pay-start', body);
     if (r == null) return null;

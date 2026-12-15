@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../core/guidelines_dialog.dart';
 import '../../core/images.dart';
 import '../../core/pick.dart';
 import '../../core/theme.dart';
@@ -113,6 +114,9 @@ class _SetupFlowState extends State<SetupFlow> {
       if (!mounted) return;
       setState(() => _busy = false);
       if (err != null) return toast(context, err);
+      if (!_s.guest && !_s.guidelinesOk) {
+        if (!await showGuidelinesAgree(context, author: false) || !mounted) return;
+      }
     }
     if (_i == _steps - 1) {
       Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const HomeScreen()), (_) => false);

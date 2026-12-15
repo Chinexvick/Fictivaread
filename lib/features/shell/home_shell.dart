@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/ads.dart';
+import '../../core/guidelines_dialog.dart';
+import '../../state/app_state.dart';
 import '../../core/upgrade_nudge.dart';
 import '../discover/discover_screen.dart';
 import '../library/library_screen.dart';
@@ -20,6 +22,10 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void initState() {
     super.initState();
+    // Readers who signed up before the guidelines existed agree to them once.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !AppState.I.guest && AppState.I.onboarded && !AppState.I.guidelinesOk) showGuidelinesAgree(context, author: false);
+    });
     // Once per session, a friendly nudge for readers still on the free plan.
     Future.delayed(Duration(seconds: AdsCfg.num_('nudge', 'afterSec', 50)), () { if (mounted) UpgradeNudge.show(context); });
   }

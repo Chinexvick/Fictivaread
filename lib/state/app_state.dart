@@ -29,6 +29,7 @@ class AppState extends ChangeNotifier {
   Map<String, dynamic> cfg = {};
   DateTime? shortUntil;
   bool adultOk = false;
+  bool guidelinesOk = true, authorGuidelinesOk = true;
   bool get isAuthor => books.any((b) => b.authorId == 'me') || authorRole;
   bool authorRole = false;
   Future<Map<String, dynamic>?> api(String action, [Map<String, dynamic> body = const {}]) => _post(action, body);
@@ -330,6 +331,8 @@ class AppState extends ChangeNotifier {
     vipUntil = DateTime.tryParse('${me['vip_until']}')?.toLocal();
     shortUntil = DateTime.tryParse('${me['short_until']}')?.toLocal();
     adultOk = me['adult_ok'] == true;
+    guidelinesOk = me['guidelines_ok'] != false;
+    authorGuidelinesOk = me['author_guidelines_ok'] != false;
     authorRole = me['role'] == 'author';
     chaptersRead = ((me['chapters_read'] as num?) ?? 0).toInt();
     List rows(String k) => (d[k] as List?) ?? const [];
@@ -858,9 +861,22 @@ class AppState extends ChangeNotifier {
     return null;
   }
 
-  /// Post-publish monetisation changes go through a 14-day notice so current readers are protected.
+  /// Records that the person agreed to the community (or author) guidelines.
+  Future<bool> acceptGuidelines({bool author = false}) async {
+    if (token == null) {
+      if (author) { authorGuidelinesOk = true; } else { guidelinesOk = true; }
+      return true;
+    }
+    final r = await _post('accept-guidelines', {'kind': author ? 'author' : 'reader'});
+    if (r == null) return false;
+    if (author) { authorGuidelinesOk = true; } else { guidelinesOk = true; }
+    notifyListeners();
+    return true;
+  }
+
+  /// Monetisation changes are sent to the Head Admin, who approves or declines them. An approved change starts after a 14-day notice.
   Future<String?> requestMonoChange(Book b, Monetisation to) async {
-    if (requests.any((r) => r.book.id == b.id)) return 'A change is already scheduled for this story.';
+    if (requests.any((r) => r.book.id == b.id)) return 'A change is already waiting for this story.';
     if (token != null) {
       final r = await _post('mono-request', {'bookId': b.id, 'to': to.name});
       if (r == null) return lastError;
@@ -868,7 +884,7 @@ class AppState extends ChangeNotifier {
       return null;
     }
     requests.add(MonoRequest(b, to, DateTime.now().add(const Duration(days: 14))));
-    _n('Change for "${b.title}" scheduled in 14 days. Current readers keep their access.', Icons.schedule_rounded);
+    _n('Your request for "${b.title}" was sent to the Head Admin for approval.', Icons.schedule_rounded);
     return null;
   }
 }

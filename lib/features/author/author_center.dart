@@ -243,7 +243,7 @@ class ManageStory extends StatelessWidget {
                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Icon(Icons.shield_outlined, size: 20),
                   const SizedBox(width: 12),
-                  Expanded(child: Text('Currently ${monoName(book.mono)}. This story is live, so access rules are protected. A change takes effect after a 14-day notice, and readers who already unlocked chapters or subscribed keep their access.', style: FrText.body(size: 12.5, color: FrColors.ink))),
+                  Expanded(child: Text('Currently ${monoName(book.mono)}. This story is live, so access rules are protected. Your request goes to the Head Admin, who approves or declines it. If approved, the change starts after a 14-day notice, and readers who already unlocked chapters or subscribed keep their access.', style: FrText.body(size: 12.5, color: FrColors.ink))),
                 ]),
               ),
               const SizedBox(height: 10),
@@ -266,13 +266,13 @@ class ManageStory extends StatelessWidget {
                               context: context,
                               builder: (d) => AlertDialog(
                                 title: Text('Switch to ${monoName(m)}?'),
-                                content: const Text('Readers are told today and the change takes effect in 14 days. Anything they already unlocked stays theirs.'),
+                                content: const Text('Your request is sent to the Head Admin for approval. If approved, readers are told and the change starts 14 days later. Anything they already unlocked stays theirs.'),
                                 actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Request change'))],
                               ),
                             );
                             if (yes != true) return;
                             final err = await s.requestMonoChange(book, m);
-                            if (context.mounted) toast(context, err ?? 'Change scheduled in 14 days');
+                            if (context.mounted) toast(context, err ?? 'Request sent to the Head Admin');
                           },
                           child: const Text('Request'),
                         ),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../core/guidelines_dialog.dart';
 import '../../core/theme.dart';
 import '../../core/world_picker.dart';
 import '../../data/world.dart';
@@ -152,6 +153,9 @@ class _MyBooksScreenState extends State<MyBooksScreen> {
   void initState() {
     super.initState();
     AuthorApi.I.refresh();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !AppState.I.guest && !AppState.I.authorGuidelinesOk) showGuidelinesAgree(context, author: true);
+    });
   }
 
   @override

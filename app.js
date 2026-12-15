@@ -35,9 +35,9 @@
   /* ---------- cards ---------- */
   const href = (b) => `/book/?id=${encodeURIComponent(b.id)}`;
   const tag = (b) => `<span class="gtag">${esc(b.tags[0])}</span>`;
-  const meta = (b) => `<span>${fmt(b.reads)}</span><span>${esc(b.status)}</span>`;
+  const meta = (b) => `<span>${esc(b.status)}</span>`;
   const popular = (b) => `<a class="pop" href="${href(b)}"><div class="cov">${cover(b)}</div><div class="pi"><h3>${esc(b.title)}</h3><p class="by">${tag(b)}<i>·</i>${esc(b.author)}</p><p class="bl">${esc(b.blurb)}</p><p class="mt">${meta(b)}</p></div></a>`;
-  const tile = (b) => `<a class="tile" href="${href(b)}"><div class="cov">${cover(b)}</div><h3>${esc(b.title)}</h3><p class="au">${esc(b.author)}</p><p class="tg">${b.tags.slice(0, 2).map((t) => `<span>${esc(t)}</span>`).join('')}</p><p class="st"><b>★ ${(Number(b.rating)||0).toFixed(1)}</b><span>${fmt(b.reads)}</span></p></a>`;
+  const tile = (b) => `<a class="tile" href="${href(b)}"><div class="cov">${cover(b)}</div><h3>${esc(b.title)}</h3><p class="au">${esc(b.author)}</p><p class="tg">${b.tags.slice(0, 2).map((t) => `<span>${esc(t)}</span>`).join('')}</p><p class="st"><b>★ ${(Number(b.rating)||0).toFixed(1)}</b></p></a>`;
   const listcard = (b) => `<a class="pop sm" href="${href(b)}"><div class="cov">${cover(b)}</div><div class="pi"><h3>${esc(b.title)}</h3><p class="by">${tag(b)}<i>·</i>${esc(b.author)}</p><p class="bl">${esc(b.blurb)}</p><p class="mt">${meta(b)}</p></div></a>`;
 
   const by = (g) => books.filter((b) => b.genre === g).sort((a, b) => b.reads - a.reads).slice(0, 6);
@@ -61,7 +61,7 @@
       <div class="podium">${podium.map((b, i) => `<a class="pd p${i}" href="${href(b)}"><div class="cov">${cover(b)}</div><span class="rib r${i}">${ribbon[i]}</span><h3>${esc(b.title)}</h3><p class="g">${esc(b.genre)}</p><p class="au">${esc(b.author)}</p><p class="bl">${esc(b.blurb)}</p></a>`).join('')}</div>
       <ul class="tlist">${trendList.map((b) => `<li><a href="${href(b)}">${esc(b.title)}<span>${esc(b.genre)}</span></a></li>`).join('')}</ul>
     </div>
-    <div class="reveal d1" id="rising"><div class="sec-h"><h2>Rising</h2></div><ol class="rise">${rising.map((b, i) => `<li><a href="${href(b)}"><b class="n n${i}">${i + 1}</b><div class="cov">${cover(b)}</div><div><h3>${esc(b.title)}</h3><p>${tag(b)}<i>·</i>${esc(b.author)}</p><p class="v">${fmt(b.reads)}</p></div></a></li>`).join('')}</ol></div>
+    <div class="reveal d1" id="rising"><div class="sec-h"><h2>Rising</h2></div><ol class="rise">${rising.map((b, i) => `<li><a href="${href(b)}"><b class="n n${i}">${i + 1}</b><div class="cov">${cover(b)}</div><div><h3>${esc(b.title)}</h3><p>${tag(b)}<i>·</i>${esc(b.author)}</p></div></a></li>`).join('')}</ol></div>
   </div></section>
   <div id="genres"></div>
   ${ROWS.map(([title, get, kind, chip], i) => `<section class="sec g ${kind === 'list' ? 'alt' : ''} reveal" id="g-${chip.replace(/[^A-Za-z]/g, '')}"><div class="wrap">${head(title)}${kind === 'list' ? `<div class="pop-grid">${get().map(listcard).join('')}</div>` : `<div class="row">${get().map(tile).join('')}</div>`}</div></section>`).join('')}

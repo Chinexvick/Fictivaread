@@ -8,7 +8,7 @@
   const S = { tab: q.get('tab') || (q.get('q') ? 'search' : 'discover'), genre: q.get('genre') || 'All', rank: 0, q: q.get('q') || '', mono: 'all', status: 'all', sort: 'popular' };
   const reads = (a, b) => (b.reads || 0) - (a.reads || 0), newest = (a, b) => new Date(b.created_at) - new Date(a.created_at), rated = (a, b) => (b.rating * 1000 + (b.saves || 0)) - (a.rating * 1000 + (a.saves || 0));
   const days = (b) => (Date.now() - new Date(b.created_at)) / 864e5;
-  const card = (b, n) => `<a class="bcard" href="/book/?id=${enc(b.id)}"><div class="cov">${n ? `<i class="rk">${n}</i>` : ''}${FR.cover(b)}</div><h3>${E(b.title)}</h3><p>${E(b.author)}</p><span class="meta">${FR.compact(b.reads || 0)} views${b.rating > 0 ? ` · ★ ${Number(b.rating).toFixed(1)}` : ''}</span></a>`;
+  const card = (b, n) => `<a class="bcard" href="/book/?id=${enc(b.id)}"><div class="cov">${n ? `<i class="rk">${n}</i>` : ''}${FR.cover(b)}</div><h3>${E(b.title)}</h3><p>${E(b.author)}</p><span class="meta">${b.rating > 0 ? `★ ${Number(b.rating).toFixed(1)}` : ''}</span></a>`;
   const row = (title, list, more) => (list.length ? `<section class="panel"><div class="rowh"><h2>${title}</h2>${more || ''}</div><div class="hrow">${list.slice(0, 12).map((b, i) => card(b)).join('')}</div></section>` : '');
   const grid = (list, ranked) => (list.length ? `<div class="bgrid">${list.map((b, i) => card(b, ranked ? i + 1 : 0)).join('')}</div>` : '<p class="empty">No stories here yet. New stories are on the way.</p>');
   const tabs = () => `<div class="tabs">${[['discover', 'Discover'], ['fan', 'Fan fiction'], ['rank', 'Rankings'], ['short', 'Short stories'], ['search', 'Search']].map(([k, l]) => `<button data-t="${k}" class="${S.tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;

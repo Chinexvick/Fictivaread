@@ -247,3 +247,4 @@ a.card{display:block}
 .phone .wsel{flex:0 0 auto;min-width:120px}.phone .wbtn b{flex:0 1 auto}
 .wpanel{position:absolute;z-index:60;left:0;top:calc(100% + 6px);width:min(340px,86vw);background:#fff;border:1px solid var(--line,#e6dbe0);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:8px}.wq{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line,#e6dbe0);border-radius:10px;font:15px var(--sans);margin-bottom:6px}
 .wl{max-height:280px;overflow-y:auto}.wi{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;background:none;border-radius:10px;cursor:pointer;font:15px var(--sans);text-align:left}.wi:hover{background:#f6edf1}.wn{flex:1}.wd{color:var(--muted);font-size:13px}
+.gd-in{width:min(560px,94vw)!important;max-height:86vh;display:flex;flex-direction:column}.gd-body{overflow:auto;max-height:56vh;padding-right:6px;font-size:14.5px;line-height:1.55}.gd-body p{margin:0 0 10px}

@@ -37,7 +37,7 @@
     FRWorld.wire(card);
     document.getElementById('f').onsubmit = async (e) => {
       e.preventDefault(); setErr(''); const b = document.getElementById('b'); busy(b, true, 'Finish');
-      try { await FR.api('profile', { name: document.getElementById('n').value.trim(), fullName: document.getElementById('fn').value.trim(), country: document.getElementById('co').value, onboarded: true }); location.href = next; } catch (er) { setErr(er.message); busy(b, false, 'Finish'); }
+      try { await FR.api('profile', { name: document.getElementById('n').value.trim(), fullName: document.getElementById('fn').value.trim(), country: document.getElementById('co').value, onboarded: true }); const cf = await FR.config(); await FRGuide.show('reader', cf.readerGuidelines, FR); location.href = next; } catch (er) { setErr(er.message); busy(b, false, 'Finish'); }
     };
   }
   if (FR.signedIn()) { location.replace(next); return; }

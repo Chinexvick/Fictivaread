@@ -3,7 +3,7 @@ window.FRStudio = (ctx) => {
   const { FR, E, A, author, CFG, me, books, byId, refresh, goto } = ctx;
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const MIN = 500, MAX = 2000, NEED = 10000;
-  if (me() && me().author_guidelines_ok === false && window.FRGuide) FRGuide.show('author', CFG.guidelines, FR);
+  if (me() && me().author_guidelines_ok === false && window.FRGuide) FRGuide.show('author', CFG.authorGuidelines || CFG.guidelines, FR);
   const wc = (t) => { t = String(t || '').trim(); return t ? t.split(/\s+/).length : 0; };
   const GENRES = () => [...(CFG.genres || ['Romance', 'Fantasy', 'Mafia', 'Werewolf']), 'Other'];
   const RATINGS = () => CFG.ratings || [{ id: 'all', label: 'All ages', note: '' }, { id: '13+', label: '13+ Teen', note: '' }, { id: '16+', label: '16+', note: '' }, { id: '18+', label: '18+ Adult', note: '' }];

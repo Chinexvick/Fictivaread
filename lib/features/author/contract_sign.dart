@@ -1,12 +1,14 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/pill_button.dart';
 import 'author_api.dart';
 
-/// Full contract reader followed by a drawn signature. The author must scroll to the end before signing.
+/// Full contract reader followed by a signature: typed name, drawn on screen, or an uploaded image. The author must scroll to the end before signing.
 class ContractSignScreen extends StatefulWidget {
   const ContractSignScreen(this.c, {super.key});
   final Map<String, dynamic> c;
@@ -20,6 +22,8 @@ class _ContractSignScreenState extends State<ContractSignScreen> {
   final _strokes = <List<Offset>>[];
   final _padKey = GlobalKey();
   bool _end = false, _agree = false, _busy = false;
+  int _mode = 0; // 0 = type my name, 1 = draw, 2 = upload
+  Uint8List? _upload;
 
   @override
   void initState() {
@@ -41,7 +45,54 @@ class _ContractSignScreenState extends State<ContractSignScreen> {
     super.dispose();
   }
 
+  Future<String?> _typedPng() async {
+    const w = 560.0, h = 170.0;
+    final rec = ui.PictureRecorder();
+    final canvas = Canvas(rec, const Rect.fromLTWH(0, 0, w, h));
+    canvas.drawRect(const Rect.fromLTWH(0, 0, w, h), Paint()..color = Colors.white);
+    var size = 64.0;
+    late TextPainter tp;
+    do {
+      tp = TextPainter(text: TextSpan(text: _name.text.trim(), style: TextStyle(fontSize: size, fontStyle: FontStyle.italic, fontFamily: 'serif', color: const Color(0xFF1A1A2E))), textDirection: TextDirection.ltr)..layout();
+      size -= 4;
+    } while (tp.width > w - 40 && size > 16);
+    tp.paint(canvas, Offset(20, (h - tp.height) / 2));
+    final img = await rec.endRecording().toImage(w.round(), h.round());
+    final data = await img.toByteData(format: ui.ImageByteFormat.png);
+    if (data == null) return null;
+    return 'data:image/png;base64,${base64Encode(data.buffer.asUint8List())}';
+  }
+
+  Future<String?> _uploadPng() async {
+    final bytes = _upload;
+    if (bytes == null) return null;
+    final codec = await ui.instantiateImageCodec(bytes, targetWidth: 560);
+    final src = (await codec.getNextFrame()).image;
+    const w = 560.0, h = 170.0;
+    final double k0 = (w / src.width) < (h / src.height) ? (w / src.width) : (h / src.height);
+    final double k = k0 > 1 ? 1.0 : k0;
+    final double dw = src.width * k, dh = src.height * k;
+    final rec = ui.PictureRecorder();
+    final canvas = Canvas(rec, const Rect.fromLTWH(0, 0, w, h));
+    canvas.drawRect(const Rect.fromLTWH(0, 0, w, h), Paint()..color = Colors.white);
+    canvas.drawImageRect(src, Rect.fromLTWH(0, 0, src.width.toDouble(), src.height.toDouble()), Rect.fromLTWH((w - dw) / 2, (h - dh) / 2, dw, dh), Paint()..filterQuality = FilterQuality.medium);
+    final img = await rec.endRecording().toImage(w.round(), h.round());
+    final data = await img.toByteData(format: ui.ImageByteFormat.png);
+    if (data == null) return null;
+    return 'data:image/png;base64,${base64Encode(data.buffer.asUint8List())}';
+  }
+
+  Future<void> _pickUpload() async {
+    final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 900, imageQuality: 85);
+    if (f == null) return;
+    final b = await f.readAsBytes();
+    if (!mounted) return;
+    setState(() => _upload = b);
+  }
+
   Future<String?> _png() async {
+    if (_mode == 0) return _typedPng();
+    if (_mode == 2) return _uploadPng();
     final box = _padKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return null;
     final size = box.size;
@@ -87,7 +138,7 @@ class _ContractSignScreenState extends State<ContractSignScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ready = _end && _agree && _name.text.trim().length >= 3 && _strokes.isNotEmpty && !_busy;
+    final ready = _end && _agree && _name.text.trim().length >= 3 && (_mode == 0 || (_mode == 1 && _strokes.isNotEmpty) || (_mode == 2 && _upload != null)) && !_busy;
     return Scaffold(
       appBar: AppBar(title: Text('Your contract', style: FrText.display(size: 20)), backgroundColor: Colors.white, elevation: 0),
       body: Column(children: [
@@ -108,23 +159,51 @@ class _ContractSignScreenState extends State<ContractSignScreen> {
                   const SizedBox(height: 6),
                   TextField(controller: _name, textCapitalization: TextCapitalization.words, onChanged: (_) => setState(() {}), decoration: const InputDecoration(labelText: 'Your full legal name', helperText: 'Same as on your author details.')),
                   const SizedBox(height: 14),
-                  Row(children: [
-                    Expanded(child: Text('Sign with your finger', style: FrText.body(size: 14, color: FrColors.ink, weight: FontWeight.w800))),
-                    TextButton(onPressed: () => setState(_strokes.clear), child: const Text('Clear')),
+                  Text('How do you want to sign?', style: FrText.body(size: 14, color: FrColors.ink, weight: FontWeight.w800)),
+                  const SizedBox(height: 8),
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final e in const [[0, 'Type my name'], [1, 'Draw on screen'], [2, 'Upload signature']])
+                      ChoiceChip(label: Text(e[1] as String), selected: _mode == e[0], onSelected: (_) => setState(() => _mode = e[0] as int)),
                   ]),
-                  Container(
-                    key: _padKey,
-                    height: 170,
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: FrColors.line)),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: GestureDetector(
-                        onPanStart: (d) => setState(() => _strokes.add([d.localPosition])),
-                        onPanUpdate: (d) => setState(() => _strokes.last.add(d.localPosition)),
-                        child: CustomPaint(painter: _Pad(_strokes), size: Size.infinite, child: _strokes.isEmpty ? Center(child: Text('Sign here', style: FrText.body(size: 14, color: FrColors.line))) : null),
+                  const SizedBox(height: 10),
+                  if (_mode == 0)
+                    Container(
+                      height: 120,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: FrColors.line)),
+                      child: Text(_name.text.trim().isEmpty ? 'Your typed name becomes your signature' : _name.text.trim(), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: _name.text.trim().isEmpty ? 14 : 36, fontStyle: FontStyle.italic, fontFamily: 'serif', color: _name.text.trim().isEmpty ? FrColors.line : const Color(0xFF1A1A2E))),
+                    ),
+                  if (_mode == 1) ...[
+                    Row(children: [
+                      Expanded(child: Text('Sign with your finger', style: FrText.body(size: 13, color: FrColors.ink))),
+                      TextButton(onPressed: () => setState(_strokes.clear), child: const Text('Clear')),
+                    ]),
+                    Container(
+                      key: _padKey,
+                      height: 170,
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: FrColors.line)),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: GestureDetector(
+                          onPanStart: (d) => setState(() => _strokes.add([d.localPosition])),
+                          onPanUpdate: (d) => setState(() => _strokes.last.add(d.localPosition)),
+                          child: CustomPaint(painter: _Pad(_strokes), size: Size.infinite, child: _strokes.isEmpty ? Center(child: Text('Sign here', style: FrText.body(size: 14, color: FrColors.line))) : null),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
+                  if (_mode == 2)
+                    Container(
+                      height: 170,
+                      width: double.infinity,
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: FrColors.line)),
+                      child: _upload == null
+                          ? Center(child: OutlinedButton.icon(onPressed: _pickUpload, icon: const Icon(Icons.upload_rounded), label: const Text('Choose a picture of your signature')))
+                          : Stack(children: [
+                              Positioned.fill(child: Padding(padding: const EdgeInsets.all(8), child: Image.memory(_upload!, fit: BoxFit.contain))),
+                              Positioned(right: 4, top: 4, child: TextButton(onPressed: () => setState(() => _upload = null), child: const Text('Remove'))),
+                            ]),
+                    ),
                 ]),
               ),
             ),

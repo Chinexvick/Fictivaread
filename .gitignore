@@ -1,3 +1,16 @@
-FictivaRead.apk
+.env
+.env.*
+*.env
+.env.sh
+*.pem
+*.key
+id_rsa*
+secrets*
+credentials*
+code/
+be/
+*.sql
+*.apk
 node_modules
 .DS_Store
+.vercel

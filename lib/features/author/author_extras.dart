@@ -108,7 +108,7 @@ class ContractsScreen extends StatelessWidget {
                     tilePadding: EdgeInsets.zero,
                     initiallyExpanded: c['status'] == 'offered' && c['phase'] != 'offer',
                     title: Text(c['phase'] == 'offer' ? 'Read the offer' : 'Read the full contract', style: FrText.body(size: 13.5, weight: FontWeight.w700)),
-                    children: [Align(alignment: Alignment.centerLeft, child: SelectableText('${c['terms']}', style: FrText.body(size: 13, color: FrColors.ink)))],
+                    children: [c['phase'] == 'offer' ? Align(alignment: Alignment.centerLeft, child: SelectableText('${c['terms']}', style: FrText.body(size: 13, color: FrColors.ink))) : Column(children: [ContractDoc(id: c['id'], height: MediaQuery.of(context).size.height * .6), ContractPdfButton(id: c['id'])])],
                   ),
                 ),
                 if (c['status'] == 'offered') ...[

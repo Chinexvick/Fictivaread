@@ -1,7 +1,13 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:webview_flutter/webview_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
@@ -28,14 +34,10 @@ class _ContractSignScreenState extends State<ContractSignScreen> {
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_check);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
   }
 
-  void _check() {
-    if (!_scroll.hasClients) return;
-    final done = _scroll.position.maxScrollExtent <= 8 || _scroll.offset >= _scroll.position.maxScrollExtent - 24;
-    if (done != _end) setState(() => _end = done);
+  void _onEnd() {
+    if (!_end && mounted) setState(() => _end = true);
   }
 
   @override
@@ -148,7 +150,9 @@ class _ContractSignScreenState extends State<ContractSignScreen> {
             const SizedBox(height: 4),
             Text(_end ? 'You have reached the end. Sign below.' : 'Read the whole contract. Scroll to the bottom to unlock signing.', style: FrText.body(size: 12.5, color: _end ? const Color(0xFF1B7F4B) : FrColors.plum, weight: FontWeight.w700)),
             const SizedBox(height: 12),
-            FrCard(child: SelectableText('${widget.c['terms']}', style: FrText.body(size: 13.5, color: FrColors.ink))),
+            ContractDoc(id: widget.c['id'], onEnd: _onEnd, height: MediaQuery.of(context).size.height * .62),
+            const SizedBox(height: 6),
+            ContractPdfButton(id: widget.c['id']),
             const SizedBox(height: 18),
             Opacity(
               opacity: _end ? 1 : .45,
@@ -247,4 +251,94 @@ class _Pad extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _Pad old) => true;
+}
+
+
+/// The contract shown as a styled document (cover page, contents, clauses, signature page), the same one that is emailed as a PDF.
+class ContractDoc extends StatefulWidget {
+  const ContractDoc({super.key, required this.id, this.onEnd, this.height = 480});
+  final dynamic id;
+  final VoidCallback? onEnd;
+  final double height;
+  @override
+  State<ContractDoc> createState() => _ContractDocState();
+}
+
+class _ContractDocState extends State<ContractDoc> {
+  WebViewController? _wc;
+  String? _err;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final r = await AuthorApi.I.post('contract-html', {'id': widget.id});
+    if (!mounted) return;
+    if (r == null) {
+      setState(() => _err = AuthorApi.I.error ?? 'Could not load the contract.');
+      return;
+    }
+    const js = "(function(){var s=false;function c(){if(s)return;var e=document.documentElement;if(window.scrollY+window.innerHeight>=e.scrollHeight-60){s=true;FR.postMessage('end');}}window.addEventListener('scroll',c);setTimeout(c,500);})();";
+    late final WebViewController wc;
+    wc = WebViewController()
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setBackgroundColor(const Color(0xFFEEEEEE))
+      ..addJavaScriptChannel('FR', onMessageReceived: (m) {
+        if (m.message == 'end') widget.onEnd?.call();
+      })
+      ..setNavigationDelegate(NavigationDelegate(onPageFinished: (_) {
+        wc.runJavaScript("var b=document.querySelector('.bar');if(b)b.style.display='none';");
+        wc.runJavaScript(js);
+      }))
+      ..loadHtmlString('${r['html']}');
+    setState(() => _wc = wc);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: widget.height,
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE6D3DA))),
+      clipBehavior: Clip.antiAlias,
+      child: _err != null
+          ? Center(child: Padding(padding: const EdgeInsets.all(16), child: Text(_err!, textAlign: TextAlign.center)))
+          : _wc == null
+              ? const Center(child: CircularProgressIndicator())
+              : WebViewWidget(controller: _wc!, gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer())}),
+    );
+  }
+}
+
+/// Downloads the contract as a real PDF and opens the share sheet (save, email, WhatsApp).
+class ContractPdfButton extends StatefulWidget {
+  const ContractPdfButton({super.key, required this.id});
+  final dynamic id;
+  @override
+  State<ContractPdfButton> createState() => _ContractPdfButtonState();
+}
+
+class _ContractPdfButtonState extends State<ContractPdfButton> {
+  bool _busy = false;
+
+  Future<void> _go() async {
+    setState(() => _busy = true);
+    final r = await AuthorApi.I.post('contract-pdf', {'id': widget.id});
+    if (r == null) {
+      if (mounted) toast(context, AuthorApi.I.error ?? 'Could not make the PDF.');
+    } else {
+      final dir = await getTemporaryDirectory();
+      final f = File('${dir.path}/${r['name']}');
+      await f.writeAsBytes(base64Decode('${r['pdf']}'));
+      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'application/pdf')], subject: '${r['name']}'));
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _busy ? null : _go, icon: const Icon(Icons.picture_as_pdf_outlined, size: 18), label: Text(_busy ? 'Preparing PDF...' : 'Download PDF')));
+  }
 }

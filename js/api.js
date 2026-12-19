@@ -39,5 +39,22 @@ window.FR = (() => {
   let _cat, _cfg;
   const catalog = async () => { if (_cat) return _cat; const [s, live] = [await snap('catalog'), call('/api/v1/catalog', {}, { auth: false }).catch(() => null)]; _cat = live ? await Promise.race([live, new Promise((r) => setTimeout(() => r(null), s ? 2500 : 20000))]) : null; _cat = _cat || s || { books: [] }; return _cat; };
   const config = async () => { if (_cfg) return _cfg; const s = await snap('config'); const live = await Promise.race([call('/api/v1/config', {}, { auth: false }).catch(() => null), new Promise((r) => setTimeout(() => r(null), s ? 2500 : 20000))]); _cfg = live || s || {}; return _cfg; };
-  return { catalog, config, api, auth, tok, esc, naira, usd, compact, ago, assetUrl, toast, signedIn, logout, safeUrl };
+  /* Meta Pixel standard events. The base code (js/pixel.js) is loaded once on every page; this only sends events.
+     Each call is de-duplicated by key (this tab's session or forever on this browser) and carries an eventID. */
+  const _seen = new Set();
+  const px = (name, data, o = {}) => {
+    try {
+      if (typeof window.fbq !== 'function') return false;
+      const key = o.key ? 'frpx:' + o.key : '';
+      if (key) {
+        if (_seen.has(key)) return false;
+        const st = o.forever ? localStorage : sessionStorage;
+        try { if (st.getItem(key)) { _seen.add(key); return false; } st.setItem(key, '1'); } catch {}
+        _seen.add(key);
+      }
+      window.fbq('track', name, data || {}, o.key ? { eventID: o.key } : undefined);
+      return true;
+    } catch { return false; }
+  };
+  return { px, catalog, config, api, auth, tok, esc, naira, usd, compact, ago, assetUrl, toast, signedIn, logout, safeUrl };
 })();

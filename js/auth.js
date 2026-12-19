@@ -6,7 +6,15 @@
   const setErr = (m) => { const e = document.getElementById('err'); if (e) e.textContent = m || ''; };
   const busy = (btn, on, txt) => { btn.disabled = on; if (txt) btn.textContent = on ? 'Please wait…' : txt; };
   const countries = ['Nigeria', 'Ghana', 'Kenya', 'South Africa', 'United Kingdom', 'United States', 'Canada', 'Other'];
-  const done = (r) => { FR.tok.set(r.token); if (r.onboarded === false) return setup(); location.href = next; };
+  const subOf = (t) => { try { return JSON.parse(atob(String(t).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || ''; } catch { return ''; } };
+  const done = (r) => {
+    FR.tok.set(r.token);
+    /* Only a brand-new account counts: the server says isNew just once, when the account is created. */
+    let wait = 0;
+    if (r.isNew === true) { const id = subOf(r.token); if (id && FR.px('CompleteRegistration', { status: true, content_name: 'Fictiva Read account' }, { key: 'reg:' + id, forever: true })) wait = 400; }
+    const go = () => { if (r.onboarded === false) return setup(); location.href = next; };
+    wait ? setTimeout(go, wait) : go();
+  };
 
   function login() {
     card.innerHTML = head('Welcome back', 'Log in with your Fictiva Read app details.') + `<form id="f"><label class="fld"><span>Email</span><input type="email" id="e" autocomplete="email" required maxlength="254"></label><label class="fld"><span>Password</span><input type="password" id="p" autocomplete="current-password" required maxlength="200"></label><button class="btn btn-solid btn-lg" id="b">Log in</button></form><p class="auth-alt"><a href="#" id="fg">Forgot password?</a></p><p class="auth-alt">New here? <a href="/signup/">Create an account</a></p>`;

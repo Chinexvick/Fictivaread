@@ -27,6 +27,9 @@ window.FRM = (() => {
       sessionStorage.setItem('fr_pay_ref', r.ref);
       const u = FR.safeUrl(r.url);
       if (!u) throw new Error('Could not open the payment page.');
+      /* The payment page is really about to open: tell Meta, then give the pixel a moment to send before we leave. */
+      const sent = FR.px('InitiateCheckout', { value: Number(r.ngn) || 0, currency: r.currency || 'NGN', content_category: r.kind || body.kind, content_type: 'product', content_ids: [String(body.bookId || r.kind || body.kind)], num_items: 1 }, { key: 'ic:' + r.ref });
+      if (sent) await new Promise((res) => setTimeout(res, 400));
       location.href = u;
     } catch (e) { FR.toast(e.message); }
   };
@@ -39,7 +42,11 @@ window.FRM = (() => {
     try {
       for (let i = 0; i < 8; i++) {
         const s = await FR.api('pay-status', { ref });
-        if (s.status === 'paid') { FR.toast('Payment confirmed. Thank you!'); D = null; await out.load(); return true; }
+        if (s.status === 'paid') {
+          /* Only a payment the server confirms as paid counts, and each order is reported once per browser. */
+          FR.px('Purchase', { value: Number(s.ngn) || 0, currency: s.currency || 'NGN', content_category: s.kind, content_type: 'product', content_ids: [String(s.bookId || s.kind || '')], num_items: 1 }, { key: 'pur:' + (s.ref || ref), forever: true });
+          FR.toast('Payment confirmed. Thank you!'); D = null; await out.load(); return true;
+        }
         if (s.status === 'failed') { FR.toast('That payment did not go through.'); return false; }
         await new Promise((r) => setTimeout(r, 2000));
       }
